@@ -1,0 +1,113 @@
+{
+  "evidence_kind": "authenticated end-to-end API and PostgreSQL persistence verification",
+  "captured_at": "2026-12-02T12:28:54.419273Z",
+  "user_id": "2f7f8b5c-de4a-4be7-94b5-c93fdf054182",
+  "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+  "control_summary": {
+    "final_decision": "ABSTAIN",
+    "final_reasoning": "Intervention on backend was harmful (effectiveness=0.28); rolling back. No viable hypotheses remain; abstaining rather than guessing.",
+    "iterations": 3,
+    "persistence": {
+      "enabled": true,
+      "id": "bcae828f-f740-4efe-b79b-8b8d1ab516bc",
+      "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+      "status": "completed",
+      "persisted": true,
+      "steps": 3,
+      "beliefs": 2,
+      "safety_events": 3
+    },
+    "cleanup_verified": true,
+    "rca_suspects": [
+      {
+        "service": "gateway",
+        "rank": 1,
+        "hypothesis_score": 0.22,
+        "uncertainty": 0.78
+      },
+      {
+        "service": "backend",
+        "rank": 2,
+        "hypothesis_score": 0.218,
+        "uncertainty": 0.78
+      }
+    ],
+    "decisions": [
+      "TEST_NEXT_HYPOTHESIS",
+      "GATHER_MORE_EVIDENCE",
+      "ABSTAIN"
+    ],
+    "beliefs": [
+      {
+        "service": "gateway",
+        "initial_score": 0.22,
+        "prior_mean": 0.2238,
+        "alpha": 1.3026,
+        "beta": 4.1974,
+        "updated_belief": 0.2368,
+        "belief_ci_low": 0,
+        "belief_ci_high": 0.5637,
+        "status": "refuted"
+      },
+      {
+        "service": "backend",
+        "initial_score": 0.218,
+        "prior_mean": 0.2231,
+        "alpha": 1.7813,
+        "beta": 5.2187,
+        "updated_belief": 0.2545,
+        "belief_ci_low": 0,
+        "belief_ci_high": 0.5563,
+        "status": "refuted"
+      }
+    ]
+  },
+  "persisted_run": {
+    "id": "bcae828f-f740-4efe-b79b-8b8d1ab516bc",
+    "row": {
+      "id": "bcae828f-f740-4efe-b79b-8b8d1ab516bc",
+      "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+      "experiment_name": "Phase 3 Real Mitigation Evidence",
+      "user_id": "2f7f8b5c-de4a-4be7-94b5-c93fdf054182",
+      "environment_mode": "isolated",
+      "status": "completed",
+      "final_decision": "ABSTAIN",
+      "selected_service": "backend",
+      "selected_mitigation": "traffic_shedding",
+      "started_at": "2026-12-02T12:28:37.591Z",
+      "completed_at": "2026-12-02T12:28:54.419Z",
+      "created_at": "2026-12-02T12:28:54.453Z",
+      "updated_at": "2026-12-02T12:28:54.453Z"
+    },
+    "detail_counts": {
+      "steps": 3,
+      "beliefs": 2,
+      "metrics": 7,
+      "safety_events": 3
+    }
+  },
+  "persisted_runs_for_user": [
+    {
+      "id": "bcae828f-f740-4efe-b79b-8b8d1ab516bc",
+      "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+      "experiment_name": "Phase 3 Real Mitigation Evidence",
+      "environment_mode": "isolated",
+      "status": "completed",
+      "final_decision": "ABSTAIN",
+      "selected_service": "backend",
+      "selected_mitigation": "traffic_shedding",
+      "started_at": "2026-12-02T12:28:37.591Z",
+      "completed_at": "2026-12-02T12:28:54.419Z",
+      "created_at": "2026-12-02T12:28:54.453Z"
+    }
+  ],
+  "verification": {
+    "run_completed": true,
+    "cleanup_verified": true,
+    "persistence_enabled": true,
+    "persistence_saved": true,
+    "run_id_matches": true,
+    "detail_counts_match": true,
+    "all_real_workload_sources": true
+  }
+}

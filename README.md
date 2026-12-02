@@ -129,10 +129,19 @@ Phase 1: Foundation and Isolated Microservice Testbed - Completed
 
 Phase 2: Fault Injection, Observability and Root-Cause Analysis - Implemented; integration verification is environment-dependent
 
+Phase 3: Skeptical Control and Automated Mitigation Engine - Completed and verified against the isolated real testbed
+
 See [PHASE_STATUS.md](./PHASE_STATUS.md) for detailed progress.
 
 ## Documentation
 
+- [Phase 3 Audit](./docs/PHASE3_AUDIT.md)
+- [Phase 3 Architecture](./docs/PHASE3_ARCHITECTURE.md)
+- [Phase 3 Algorithm](./docs/PHASE3_ALGORITHM.md)
+- [Phase 3 Safety](./docs/PHASE3_SAFETY.md)
+- [Phase 3 API](./docs/PHASE3_API.md)
+- [Phase 3 Testing](./docs/PHASE3_TESTING.md)
+- [Phase 3 Acceptance](./docs/PHASE3_ACCEPTANCE.md)
 - [Database Schema](./docs/database-schema.md)
 - [API Documentation](./docs/api-documentation.md)
 - [Design System](./docs/design-system.md)
