@@ -14,7 +14,10 @@ router.all('*', async (req: AuthRequest, res: Response, next) => {
       url: `${RESEARCH_ENGINE_URL}/api${suffix}`,
       data: req.body,
       params: req.query,
-      headers: { 'Content-Type': 'application/json' }
+      headers: {
+        'Content-Type': 'application/json',
+        ...(req.userId ? { 'x-user-id': req.userId } : {})
+      }
     });
     res.status(response.status).json(response.data);
   } catch (error: any) {

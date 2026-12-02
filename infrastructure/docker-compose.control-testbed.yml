@@ -1,0 +1,61 @@
+version: '3.8'
+
+# Isolated Phase 3 mitigation testbed.
+# Start with:
+#   docker compose -f infrastructure/docker-compose.control-testbed.yml up -d --build
+#
+# Only the gateway is published (localhost:18080). The backend is reachable only
+# on the dedicated internal control_testbed network.
+
+services:
+  gateway:
+    build:
+      context: ./control-testbed
+    image: skeptical-control-testbed:latest
+    container_name: skeptical-control-testbed-gateway
+    environment:
+      ROLE: gateway
+      SERVICE_NAME: gateway
+      PORT: 8080
+      ENVIRONMENT_MODE: isolated
+      BACKEND_URL: http://backend:8080
+      CONTROL_TOKEN: ${CONTROL_TESTBED_TOKEN:-}
+      DOWNSTREAM_TIMEOUT_MS: 2500
+      MEMORY_LIMIT_BYTES: 536870912
+    ports:
+      - "18080:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - control_testbed
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+
+  backend:
+    image: skeptical-control-testbed:latest
+    container_name: skeptical-control-testbed-backend
+    environment:
+      ROLE: backend
+      SERVICE_NAME: backend
+      PORT: 8080
+      ENVIRONMENT_MODE: isolated
+      CONTROL_TOKEN: ${CONTROL_TESTBED_TOKEN:-}
+      MEMORY_LIMIT_BYTES: 536870912
+    ports:
+      - "18081:8080"
+    networks:
+      - control_testbed
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+
+networks:
+  control_testbed:
+    name: skeptical-control-testbed
+    driver: bridge

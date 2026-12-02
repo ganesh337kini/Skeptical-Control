@@ -1,0 +1,2537 @@
+{
+  "evidence_kind": "real isolated testbed control run",
+  "captured_at": "2026-12-02T12:28:54.419273Z",
+  "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+  "user_id": "2f7f8b5c-de4a-4be7-94b5-c93fdf054182",
+  "environment_mode": "isolated",
+  "status": "completed",
+  "fault": {
+    "requested": {
+      "target_service": "backend",
+      "mode": "slow",
+      "latency_ms": 650,
+      "error_rate": 0,
+      "capacity": 1000,
+      "jitter_ms": 0
+    },
+    "applied": {
+      "service": "backend",
+      "status": "injected",
+      "previous_fault": {
+        "mode": "none",
+        "latency_ms": 0,
+        "error_rate": 0,
+        "capacity": 1000,
+        "jitter_ms": 0
+      },
+      "fault": {
+        "mode": "slow",
+        "latency_ms": 650,
+        "error_rate": 0,
+        "capacity": 1000,
+        "jitter_ms": 0
+      }
+    },
+    "readback": {
+      "mode": "slow",
+      "latency_ms": 650,
+      "error_rate": 0,
+      "capacity": 1000,
+      "jitter_ms": 0
+    }
+  },
+  "workload": {
+    "target_rps": 20,
+    "duration_seconds": 5,
+    "concurrency": 20,
+    "critical_fraction": 0.3,
+    "request_timeout_seconds": 4,
+    "endpoint": "/api/checkout",
+    "profile": "steady",
+    "seed": 11
+  },
+  "services": {
+    "gateway": {
+      "service": "gateway",
+      "role": "gateway",
+      "status": "healthy",
+      "environment_mode": "isolated",
+      "at": "2026-12-02T12:28:31.921Z"
+    },
+    "backend": {
+      "service": "backend",
+      "role": "backend",
+      "status": "healthy",
+      "environment_mode": "isolated",
+      "at": "2026-12-02T12:28:31.931Z"
+    }
+  },
+  "rca": {
+    "method": "transparent symptom-and-dependency baseline",
+    "score_disclaimer": "Scores are relative hypothesis weights, not calibrated probabilities.",
+    "suspects": [
+      {
+        "service": "gateway",
+        "rank": 1,
+        "hypothesis_score": 0.22,
+        "uncertainty": 0.78,
+        "evidence": [
+          {
+            "type": "metric",
+            "observation": "p95 latency is 659 ms",
+            "weight": 0.25
+          }
+        ],
+        "contributing_symptoms": [
+          "p95 latency is 659 ms"
+        ],
+        "impacted_services": [
+          "backend"
+        ],
+        "supporting_traces": []
+      },
+      {
+        "service": "backend",
+        "rank": 2,
+        "hypothesis_score": 0.218,
+        "uncertainty": 0.78,
+        "evidence": [
+          {
+            "type": "metric",
+            "observation": "p95 latency is 654 ms",
+            "weight": 0.25
+          }
+        ],
+        "contributing_symptoms": [
+          "p95 latency is 654 ms"
+        ],
+        "impacted_services": [],
+        "supporting_traces": []
+      }
+    ],
+    "top_suspect": "gateway",
+    "alternative_hypotheses": [
+      {
+        "service": "backend",
+        "reason": "Lower observed symptom evidence than the top-ranked suspect"
+      }
+    ],
+    "ground_truth_used_for_prediction": false
+  },
+  "service_priorities": {
+    "gateway": 0.523,
+    "backend": 0.509
+  },
+  "priority_rankings": [
+    {
+      "service": "gateway",
+      "priority_score": 0.523,
+      "reasons": [
+        "failure severity=0.22",
+        "business criticality=0.90",
+        "dependency impact=0.75",
+        "urgency=0.22"
+      ],
+      "rank": 1
+    },
+    {
+      "service": "backend",
+      "priority_score": 0.509,
+      "reasons": [
+        "failure severity=0.22",
+        "business criticality=0.95",
+        "dependency impact=0.65",
+        "urgency=0.22"
+      ],
+      "rank": 2
+    }
+  ],
+  "pre_workload": {
+    "started_at": "2026-12-02T12:28:31.957052Z",
+    "completed_at": "2026-12-02T12:28:37.590489Z",
+    "metrics": {
+      "workload_rps": 20,
+      "goodput_rps": 17.79,
+      "critical_request_success_rate": 1,
+      "p95_latency_ms": 666.24,
+      "p99_latency_ms": 682.02,
+      "error_rate": 0,
+      "recovery_time_seconds": 1.11,
+      "downstream_health": {
+        "backend": 1,
+        "gateway_downstream": 1
+      },
+      "rejected_requests": 0,
+      "cpu_utilization": 0.0155,
+      "memory_utilization": 0.1505,
+      "duration_seconds": 5.62,
+      "request_count": 100,
+      "success_count": 100,
+      "critical_request_count": 37,
+      "critical_success_count": 37,
+      "shed_requests": 0,
+      "concurrency_rejected_requests": 0,
+      "downstream_calls": 100,
+      "retried_requests": 0,
+      "injected_fault_requests": 0,
+      "observed_at": "2026-12-02T12:28:37.590489Z",
+      "source": "real-testbed-workload"
+    },
+    "status_counts": {
+      "200": 100
+    },
+    "rca_payload": {
+      "metrics": {
+        "by_service": {
+          "gateway": {
+            "error_rate": 0,
+            "p95_latency_ms": 658.76511,
+            "availability": 1,
+            "dependency_failures": 0
+          },
+          "backend": {
+            "error_rate": 0,
+            "p95_latency_ms": 653.533332,
+            "availability": 1,
+            "dependency_failures": 0
+          }
+        }
+      },
+      "logs": [],
+      "traces": [],
+      "services": [
+        "gateway",
+        "backend"
+      ],
+      "dependencies": [
+        {
+          "from": "gateway",
+          "to": "backend"
+        }
+      ]
+    }
+  },
+  "iterations": 3,
+  "steps": [
+    {
+      "timestamp": "2026-12-02T12:28:43.128556Z",
+      "decision": "TEST_NEXT_HYPOTHESIS",
+      "reasoning": "Intervention on gateway was harmful or ineffective (effectiveness=0.27). Rolling back and switching hypothesis.",
+      "selected_hypothesis": {
+        "service": "gateway",
+        "evidence": [
+          {
+            "type": "metric",
+            "observation": "p95 latency is 659 ms",
+            "weight": 0.25
+          }
+        ],
+        "initial_score": 0.22,
+        "uncertainty": 0.4169,
+        "alpha": 1.3026,
+        "beta": 4.1974,
+        "updated_belief": 0.2368,
+        "belief_ci_low": 0,
+        "belief_ci_high": 0.5637,
+        "prior_intervention_history": [
+          {
+            "at": "2026-12-02T12:28:37.596066Z",
+            "action_type": "traffic_shedding",
+            "parameters": {
+              "shed_percentage": 10,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expiry_seconds": 60
+            },
+            "config_before": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "config_after": {
+              "traffic_shedding": {
+                "enabled": true,
+                "shed_percentage": 10,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": "2026-12-02T12:29:37.593415Z",
+                "expiry_seconds": 60
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true,
+            "revision": null
+          }
+        ],
+        "observed_outcomes": [
+          {
+            "effectiveness_score": 0.2716,
+            "observed_effectiveness": 0.2716,
+            "verdict": "harmful",
+            "safety_ok": true,
+            "workload_comparable": true,
+            "latency_only_artifact": false,
+            "accepted": true,
+            "invalid_reason": null
+          }
+        ],
+        "belief_history": [
+          {
+            "at": "2026-12-02T12:28:37.591443Z",
+            "step": 0,
+            "event": "initialized",
+            "alpha": 0.8952,
+            "beta": 3.1048,
+            "mean": 0.2238,
+            "uncertainty": 0.466,
+            "ci_low": 0,
+            "ci_high": 0.5891,
+            "ranking_score": 0.22,
+            "note": "RCA score is a ranking weight, not a calibrated probability."
+          },
+          {
+            "at": "2026-12-02T12:28:43.124686Z",
+            "step": 1,
+            "event": "updated",
+            "alpha": 1.3026,
+            "beta": 4.1974,
+            "mean": 0.2368,
+            "uncertainty": 0.4169,
+            "ci_low": 0,
+            "ci_high": 0.5637,
+            "effectiveness_score": 0.2716,
+            "evidence_weight": 1.5,
+            "verdict": "harmful"
+          }
+        ],
+        "status": "refuted",
+        "ranking_score": 0.22,
+        "prior_mean": 0.2238,
+        "service_priority": 0.5
+      },
+      "selected_mitigation": "traffic_shedding",
+      "intervention_parameters": {
+        "shed_percentage": 10,
+        "target_priority": "low",
+        "preserve_critical": true,
+        "expiry_seconds": 60
+      },
+      "expected_outcome": {
+        "p95_latency_change": "decrease by 15-35%",
+        "error_rate_change": "decrease",
+        "critical_request_success": "preserved >= 98%",
+        "hypothesis_check": "If gateway is the bottleneck, bounded low-priority shedding should reduce saturation without harming critical requests."
+      },
+      "pre_metrics": {
+        "workload_rps": 20,
+        "goodput_rps": 17.79,
+        "critical_request_success_rate": 1,
+        "p95_latency_ms": 666.24,
+        "p99_latency_ms": 682.02,
+        "error_rate": 0,
+        "recovery_time_seconds": 1.11,
+        "downstream_health": {
+          "backend": 1,
+          "gateway_downstream": 1
+        },
+        "rejected_requests": 0,
+        "cpu_utilization": 0.0155,
+        "memory_utilization": 0.1505,
+        "duration_seconds": 5.62,
+        "request_count": 100,
+        "success_count": 100,
+        "critical_request_count": 37,
+        "critical_success_count": 37,
+        "shed_requests": 0,
+        "concurrency_rejected_requests": 0,
+        "downstream_calls": 100,
+        "retried_requests": 0,
+        "injected_fault_requests": 0,
+        "observed_at": "2026-12-02T12:28:37.590489Z",
+        "source": "real-testbed-workload"
+      },
+      "post_metrics": {
+        "workload_rps": 20,
+        "goodput_rps": 16.54,
+        "critical_request_success_rate": 1,
+        "p95_latency_ms": 665.26,
+        "p99_latency_ms": 667.96,
+        "error_rate": 0.07,
+        "recovery_time_seconds": 1.16,
+        "downstream_health": {
+          "backend": 1,
+          "gateway_downstream": 1
+        },
+        "rejected_requests": 7,
+        "cpu_utilization": 0.0187,
+        "memory_utilization": 0.1537,
+        "duration_seconds": 5.62,
+        "request_count": 100,
+        "success_count": 93,
+        "critical_request_count": 37,
+        "critical_success_count": 37,
+        "shed_requests": 7,
+        "concurrency_rejected_requests": 0,
+        "downstream_calls": 93,
+        "retried_requests": 0,
+        "injected_fault_requests": 0,
+        "observed_at": "2026-12-02T12:28:43.122503Z",
+        "source": "real-testbed-workload"
+      },
+      "evaluation": {
+        "evaluated_at": "2026-12-02T12:28:43.124270Z",
+        "workload_comparable": true,
+        "workload_diff_ratio": 0,
+        "offered_rps_pre": 20,
+        "offered_rps_post": 20,
+        "goodput_delta_pct": -7.03,
+        "critical_success_delta": 0,
+        "critical_preserved": true,
+        "p95_latency_delta_pct": -0.15,
+        "p99_latency_delta_pct": -2.06,
+        "error_rate_delta": 0.07,
+        "recovery_time_seconds": 1.16,
+        "downstream_health_delta": 0,
+        "rejected_requests_delta": 7,
+        "rejected_fraction": 0.07,
+        "allowed_shed_fraction": 0.1,
+        "rejected_excess": 0,
+        "collateral_impact": 0.14,
+        "intervention_duration_seconds": 5.62,
+        "intervention_cost": 0.1,
+        "latency_only_artifact": false,
+        "effectiveness_score": 0.2716,
+        "verdict": "harmful",
+        "method": "goodput + critical success + error + p95/p99 + downstream + rejected + collateral",
+        "root_cause_conclusion": "not_established"
+      },
+      "executor": {
+        "timestamp": "2026-12-02T12:28:37.596066Z",
+        "environment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "gateway",
+        "action_type": "traffic_shedding",
+        "previous_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "applied_config": {
+          "traffic_shedding": {
+            "enabled": true,
+            "shed_percentage": 10,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": "2026-12-02T12:29:37.593415Z",
+            "expiry_seconds": 60
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "executor": "control-testbed-http-api",
+        "readback_verified": true,
+        "readback_mismatches": [],
+        "status": "applied"
+      },
+      "rollback_status": {
+        "rolled_back": true,
+        "reason": "Intervention on gateway was harmful or ineffective (effectiveness=0.27). Rolling back and switching hypothesis.",
+        "restored_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true
+      },
+      "safety_events": [
+        {
+          "at": "2026-12-02T12:28:43.128532Z",
+          "kind": "rollback_completed",
+          "reason": "Intervention on gateway was harmful or ineffective (effectiveness=0.27). Rolling back and switching hypothesis.",
+          "details": {
+            "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+            "target_service": "gateway",
+            "restored_config": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true
+          }
+        }
+      ],
+      "belief_update": {
+        "service": "gateway",
+        "prior_belief": 0.2238,
+        "posterior_belief": 0.2368,
+        "alpha": 1.3026,
+        "beta": 4.1974,
+        "accepted": true,
+        "invalid_reason": null
+      }
+    },
+    {
+      "timestamp": "2026-12-02T12:28:48.774138Z",
+      "decision": "GATHER_MORE_EVIDENCE",
+      "reasoning": "Intervention on backend was ineffective (effectiveness=0.32); rolling back rather than escalating, and gathering one more comparable trial.",
+      "selected_hypothesis": {
+        "service": "backend",
+        "evidence": [
+          {
+            "type": "metric",
+            "observation": "p95 latency is 654 ms",
+            "weight": 0.25
+          }
+        ],
+        "initial_score": 0.218,
+        "uncertainty": 0.4238,
+        "alpha": 1.3676,
+        "beta": 4.1324,
+        "updated_belief": 0.2487,
+        "belief_ci_low": 0,
+        "belief_ci_high": 0.5809,
+        "prior_intervention_history": [
+          {
+            "at": "2026-12-02T12:28:43.133298Z",
+            "action_type": "traffic_shedding",
+            "parameters": {
+              "shed_percentage": 10,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expiry_seconds": 60
+            },
+            "config_before": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "config_after": {
+              "traffic_shedding": {
+                "enabled": true,
+                "shed_percentage": 10,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": "2026-12-02T12:29:43.130572Z",
+                "expiry_seconds": 60
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true,
+            "revision": null
+          }
+        ],
+        "observed_outcomes": [
+          {
+            "effectiveness_score": 0.3167,
+            "observed_effectiveness": 0.3167,
+            "verdict": "ineffective",
+            "safety_ok": true,
+            "workload_comparable": true,
+            "latency_only_artifact": false,
+            "accepted": true,
+            "invalid_reason": null
+          }
+        ],
+        "belief_history": [
+          {
+            "at": "2026-12-02T12:28:37.591569Z",
+            "step": 0,
+            "event": "initialized",
+            "alpha": 0.8926,
+            "beta": 3.1074,
+            "mean": 0.2231,
+            "uncertainty": 0.4655,
+            "ci_low": 0,
+            "ci_high": 0.5881,
+            "ranking_score": 0.218,
+            "note": "RCA score is a ranking weight, not a calibrated probability."
+          },
+          {
+            "at": "2026-12-02T12:28:48.770671Z",
+            "step": 1,
+            "event": "updated",
+            "alpha": 1.3676,
+            "beta": 4.1324,
+            "mean": 0.2487,
+            "uncertainty": 0.4238,
+            "ci_low": 0,
+            "ci_high": 0.5809,
+            "effectiveness_score": 0.3167,
+            "evidence_weight": 1.5,
+            "verdict": "ineffective"
+          }
+        ],
+        "status": "testing",
+        "ranking_score": 0.218,
+        "prior_mean": 0.2231,
+        "service_priority": 0.5
+      },
+      "selected_mitigation": "traffic_shedding",
+      "intervention_parameters": {
+        "shed_percentage": 10,
+        "target_priority": "low",
+        "preserve_critical": true,
+        "expiry_seconds": 60
+      },
+      "expected_outcome": {
+        "p95_latency_change": "decrease by 15-35%",
+        "error_rate_change": "decrease",
+        "critical_request_success": "preserved >= 98%",
+        "hypothesis_check": "If backend is the bottleneck, bounded low-priority shedding should reduce saturation without harming critical requests."
+      },
+      "pre_metrics": {
+        "workload_rps": 20,
+        "goodput_rps": 17.79,
+        "critical_request_success_rate": 1,
+        "p95_latency_ms": 666.24,
+        "p99_latency_ms": 682.02,
+        "error_rate": 0,
+        "recovery_time_seconds": 1.11,
+        "downstream_health": {
+          "backend": 1,
+          "gateway_downstream": 1
+        },
+        "rejected_requests": 0,
+        "cpu_utilization": 0.0155,
+        "memory_utilization": 0.1505,
+        "duration_seconds": 5.62,
+        "request_count": 100,
+        "success_count": 100,
+        "critical_request_count": 37,
+        "critical_success_count": 37,
+        "shed_requests": 0,
+        "concurrency_rejected_requests": 0,
+        "downstream_calls": 100,
+        "retried_requests": 0,
+        "injected_fault_requests": 0,
+        "observed_at": "2026-12-02T12:28:37.590489Z",
+        "source": "real-testbed-workload"
+      },
+      "post_metrics": {
+        "workload_rps": 20,
+        "goodput_rps": 17.09,
+        "critical_request_success_rate": 1,
+        "p95_latency_ms": 670.09,
+        "p99_latency_ms": 743.98,
+        "error_rate": 0.04,
+        "recovery_time_seconds": 1.36,
+        "downstream_health": {
+          "backend": 0.96,
+          "gateway_downstream": 0.96
+        },
+        "rejected_requests": 4,
+        "cpu_utilization": 0.0157,
+        "memory_utilization": 0.1541,
+        "duration_seconds": 5.62,
+        "request_count": 100,
+        "success_count": 96,
+        "critical_request_count": 37,
+        "critical_success_count": 37,
+        "shed_requests": 4,
+        "concurrency_rejected_requests": 0,
+        "downstream_calls": 100,
+        "retried_requests": 0,
+        "injected_fault_requests": 0,
+        "observed_at": "2026-12-02T12:28:48.769560Z",
+        "source": "real-testbed-workload"
+      },
+      "evaluation": {
+        "evaluated_at": "2026-12-02T12:28:48.770492Z",
+        "workload_comparable": true,
+        "workload_diff_ratio": 0,
+        "offered_rps_pre": 20,
+        "offered_rps_post": 20,
+        "goodput_delta_pct": -3.93,
+        "critical_success_delta": 0,
+        "critical_preserved": true,
+        "p95_latency_delta_pct": 0.58,
+        "p99_latency_delta_pct": 9.08,
+        "error_rate_delta": 0.04,
+        "recovery_time_seconds": 1.36,
+        "downstream_health_delta": -0.04,
+        "rejected_requests_delta": 4,
+        "rejected_fraction": 0.04,
+        "allowed_shed_fraction": 0.1,
+        "rejected_excess": 0,
+        "collateral_impact": 0.16,
+        "intervention_duration_seconds": 5.62,
+        "intervention_cost": 0.1,
+        "latency_only_artifact": false,
+        "effectiveness_score": 0.3167,
+        "verdict": "ineffective",
+        "method": "goodput + critical success + error + p95/p99 + downstream + rejected + collateral",
+        "root_cause_conclusion": "not_established"
+      },
+      "executor": {
+        "timestamp": "2026-12-02T12:28:43.133298Z",
+        "environment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "backend",
+        "action_type": "traffic_shedding",
+        "previous_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "applied_config": {
+          "traffic_shedding": {
+            "enabled": true,
+            "shed_percentage": 10,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": "2026-12-02T12:29:43.130572Z",
+            "expiry_seconds": 60
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "executor": "control-testbed-http-api",
+        "readback_verified": true,
+        "readback_mismatches": [],
+        "status": "applied"
+      },
+      "rollback_status": {
+        "rolled_back": true,
+        "reason": "Intervention on backend was ineffective (effectiveness=0.32); rolling back rather than escalating, and gathering one more comparable trial.",
+        "restored_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true
+      },
+      "safety_events": [
+        {
+          "at": "2026-12-02T12:28:43.128532Z",
+          "kind": "rollback_completed",
+          "reason": "Intervention on gateway was harmful or ineffective (effectiveness=0.27). Rolling back and switching hypothesis.",
+          "details": {
+            "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+            "target_service": "gateway",
+            "restored_config": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true
+          }
+        },
+        {
+          "at": "2026-12-02T12:28:48.774112Z",
+          "kind": "rollback_completed",
+          "reason": "Intervention on backend was ineffective (effectiveness=0.32); rolling back rather than escalating, and gathering one more comparable trial.",
+          "details": {
+            "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+            "target_service": "backend",
+            "restored_config": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true
+          }
+        }
+      ],
+      "belief_update": {
+        "service": "backend",
+        "prior_belief": 0.2231,
+        "posterior_belief": 0.2487,
+        "alpha": 1.3676,
+        "beta": 4.1324,
+        "accepted": true,
+        "invalid_reason": null
+      }
+    },
+    {
+      "timestamp": "2026-12-02T12:28:54.418742Z",
+      "decision": "ABSTAIN",
+      "reasoning": "Intervention on backend was harmful (effectiveness=0.28); rolling back. No viable hypotheses remain; abstaining rather than guessing.",
+      "selected_hypothesis": {
+        "service": "backend",
+        "evidence": [
+          {
+            "type": "metric",
+            "observation": "p95 latency is 654 ms",
+            "weight": 0.25
+          }
+        ],
+        "initial_score": 0.218,
+        "uncertainty": 0.385,
+        "alpha": 1.7813,
+        "beta": 5.2187,
+        "updated_belief": 0.2545,
+        "belief_ci_low": 0,
+        "belief_ci_high": 0.5563,
+        "prior_intervention_history": [
+          {
+            "at": "2026-12-02T12:28:43.133298Z",
+            "action_type": "traffic_shedding",
+            "parameters": {
+              "shed_percentage": 10,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expiry_seconds": 60
+            },
+            "config_before": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "config_after": {
+              "traffic_shedding": {
+                "enabled": true,
+                "shed_percentage": 10,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": "2026-12-02T12:29:43.130572Z",
+                "expiry_seconds": 60
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true,
+            "revision": null
+          },
+          {
+            "at": "2026-12-02T12:28:48.778465Z",
+            "action_type": "traffic_shedding",
+            "parameters": {
+              "shed_percentage": 10,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expiry_seconds": 60
+            },
+            "config_before": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "config_after": {
+              "traffic_shedding": {
+                "enabled": true,
+                "shed_percentage": 10,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": "2026-12-02T12:29:48.775850Z",
+                "expiry_seconds": 60
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true,
+            "revision": null
+          }
+        ],
+        "observed_outcomes": [
+          {
+            "effectiveness_score": 0.3167,
+            "observed_effectiveness": 0.3167,
+            "verdict": "ineffective",
+            "safety_ok": true,
+            "workload_comparable": true,
+            "latency_only_artifact": false,
+            "accepted": true,
+            "invalid_reason": null
+          },
+          {
+            "effectiveness_score": 0.2758,
+            "observed_effectiveness": 0.2758,
+            "verdict": "harmful",
+            "safety_ok": true,
+            "workload_comparable": true,
+            "latency_only_artifact": false,
+            "accepted": true,
+            "invalid_reason": null
+          }
+        ],
+        "belief_history": [
+          {
+            "at": "2026-12-02T12:28:37.591569Z",
+            "step": 0,
+            "event": "initialized",
+            "alpha": 0.8926,
+            "beta": 3.1074,
+            "mean": 0.2231,
+            "uncertainty": 0.4655,
+            "ci_low": 0,
+            "ci_high": 0.5881,
+            "ranking_score": 0.218,
+            "note": "RCA score is a ranking weight, not a calibrated probability."
+          },
+          {
+            "at": "2026-12-02T12:28:48.770671Z",
+            "step": 1,
+            "event": "updated",
+            "alpha": 1.3676,
+            "beta": 4.1324,
+            "mean": 0.2487,
+            "uncertainty": 0.4238,
+            "ci_low": 0,
+            "ci_high": 0.5809,
+            "effectiveness_score": 0.3167,
+            "evidence_weight": 1.5,
+            "verdict": "ineffective"
+          },
+          {
+            "at": "2026-12-02T12:28:54.414806Z",
+            "step": 2,
+            "event": "updated",
+            "alpha": 1.7813,
+            "beta": 5.2187,
+            "mean": 0.2545,
+            "uncertainty": 0.385,
+            "ci_low": 0,
+            "ci_high": 0.5563,
+            "effectiveness_score": 0.2758,
+            "evidence_weight": 1.5,
+            "verdict": "harmful"
+          }
+        ],
+        "status": "refuted",
+        "ranking_score": 0.218,
+        "prior_mean": 0.2231,
+        "service_priority": 0.5
+      },
+      "selected_mitigation": "traffic_shedding",
+      "intervention_parameters": {
+        "shed_percentage": 10,
+        "target_priority": "low",
+        "preserve_critical": true,
+        "expiry_seconds": 60
+      },
+      "expected_outcome": {
+        "p95_latency_change": "decrease by 15-35%",
+        "error_rate_change": "decrease",
+        "critical_request_success": "preserved >= 98%",
+        "hypothesis_check": "If backend is the bottleneck, bounded low-priority shedding should reduce saturation without harming critical requests."
+      },
+      "pre_metrics": {
+        "workload_rps": 20,
+        "goodput_rps": 17.79,
+        "critical_request_success_rate": 1,
+        "p95_latency_ms": 666.24,
+        "p99_latency_ms": 682.02,
+        "error_rate": 0,
+        "recovery_time_seconds": 1.11,
+        "downstream_health": {
+          "backend": 1,
+          "gateway_downstream": 1
+        },
+        "rejected_requests": 0,
+        "cpu_utilization": 0.0155,
+        "memory_utilization": 0.1505,
+        "duration_seconds": 5.62,
+        "request_count": 100,
+        "success_count": 100,
+        "critical_request_count": 37,
+        "critical_success_count": 37,
+        "shed_requests": 0,
+        "concurrency_rejected_requests": 0,
+        "downstream_calls": 100,
+        "retried_requests": 0,
+        "injected_fault_requests": 0,
+        "observed_at": "2026-12-02T12:28:37.590489Z",
+        "source": "real-testbed-workload"
+      },
+      "post_metrics": {
+        "workload_rps": 20,
+        "goodput_rps": 16.91,
+        "critical_request_success_rate": 1,
+        "p95_latency_ms": 664.9,
+        "p99_latency_ms": 681.14,
+        "error_rate": 0.05,
+        "recovery_time_seconds": 2.06,
+        "downstream_health": {
+          "backend": 0.95,
+          "gateway_downstream": 0.95
+        },
+        "rejected_requests": 5,
+        "cpu_utilization": 0.016,
+        "memory_utilization": 0.1543,
+        "duration_seconds": 5.62,
+        "request_count": 100,
+        "success_count": 95,
+        "critical_request_count": 37,
+        "critical_success_count": 37,
+        "shed_requests": 5,
+        "concurrency_rejected_requests": 0,
+        "downstream_calls": 100,
+        "retried_requests": 0,
+        "injected_fault_requests": 0,
+        "observed_at": "2026-12-02T12:28:54.412752Z",
+        "source": "real-testbed-workload"
+      },
+      "evaluation": {
+        "evaluated_at": "2026-12-02T12:28:54.414448Z",
+        "workload_comparable": true,
+        "workload_diff_ratio": 0,
+        "offered_rps_pre": 20,
+        "offered_rps_post": 20,
+        "goodput_delta_pct": -4.95,
+        "critical_success_delta": 0,
+        "critical_preserved": true,
+        "p95_latency_delta_pct": -0.2,
+        "p99_latency_delta_pct": -0.13,
+        "error_rate_delta": 0.05,
+        "recovery_time_seconds": 2.06,
+        "downstream_health_delta": -0.05,
+        "rejected_requests_delta": 5,
+        "rejected_fraction": 0.05,
+        "allowed_shed_fraction": 0.1,
+        "rejected_excess": 0,
+        "collateral_impact": 0.2,
+        "intervention_duration_seconds": 5.62,
+        "intervention_cost": 0.1,
+        "latency_only_artifact": false,
+        "effectiveness_score": 0.2758,
+        "verdict": "harmful",
+        "method": "goodput + critical success + error + p95/p99 + downstream + rejected + collateral",
+        "root_cause_conclusion": "not_established"
+      },
+      "executor": {
+        "timestamp": "2026-12-02T12:28:48.778465Z",
+        "environment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "backend",
+        "action_type": "traffic_shedding",
+        "previous_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "applied_config": {
+          "traffic_shedding": {
+            "enabled": true,
+            "shed_percentage": 10,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": "2026-12-02T12:29:48.775850Z",
+            "expiry_seconds": 60
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "executor": "control-testbed-http-api",
+        "readback_verified": true,
+        "readback_mismatches": [],
+        "status": "applied"
+      },
+      "rollback_status": {
+        "rolled_back": true,
+        "reason": "Intervention on backend was harmful (effectiveness=0.28); rolling back.",
+        "restored_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true
+      },
+      "safety_events": [
+        {
+          "at": "2026-12-02T12:28:43.128532Z",
+          "kind": "rollback_completed",
+          "reason": "Intervention on gateway was harmful or ineffective (effectiveness=0.27). Rolling back and switching hypothesis.",
+          "details": {
+            "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+            "target_service": "gateway",
+            "restored_config": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true
+          }
+        },
+        {
+          "at": "2026-12-02T12:28:48.774112Z",
+          "kind": "rollback_completed",
+          "reason": "Intervention on backend was ineffective (effectiveness=0.32); rolling back rather than escalating, and gathering one more comparable trial.",
+          "details": {
+            "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+            "target_service": "backend",
+            "restored_config": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true
+          }
+        },
+        {
+          "at": "2026-12-02T12:28:54.418715Z",
+          "kind": "rollback_completed",
+          "reason": "Intervention on backend was harmful (effectiveness=0.28); rolling back.",
+          "details": {
+            "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+            "target_service": "backend",
+            "restored_config": {
+              "traffic_shedding": {
+                "enabled": false,
+                "shed_percentage": 0,
+                "target_priority": "low",
+                "preserve_critical": true,
+                "expires_at": null
+              },
+              "retry_control": {
+                "enabled": false,
+                "max_retries": 3,
+                "backoff_ms": 50,
+                "jitter_ms": 10
+              },
+              "concurrency_control": {
+                "enabled": false,
+                "max_concurrent_requests": 200,
+                "queue_limit": 100,
+                "preserve_critical_capacity": true
+              }
+            },
+            "readback_verified": true
+          }
+        }
+      ],
+      "belief_update": {
+        "service": "backend",
+        "prior_belief": 0.2487,
+        "posterior_belief": 0.2545,
+        "alpha": 1.7813,
+        "beta": 5.2187,
+        "accepted": true,
+        "invalid_reason": null
+      }
+    }
+  ],
+  "final_decision": "ABSTAIN",
+  "final_reasoning": "Intervention on backend was harmful (effectiveness=0.28); rolling back. No viable hypotheses remain; abstaining rather than guessing.",
+  "selected_hypothesis": {
+    "service": "backend",
+    "evidence": [
+      {
+        "type": "metric",
+        "observation": "p95 latency is 654 ms",
+        "weight": 0.25
+      }
+    ],
+    "initial_score": 0.218,
+    "uncertainty": 0.385,
+    "alpha": 1.7813,
+    "beta": 5.2187,
+    "updated_belief": 0.2545,
+    "belief_ci_low": 0,
+    "belief_ci_high": 0.5563,
+    "prior_intervention_history": [
+      {
+        "at": "2026-12-02T12:28:43.133298Z",
+        "action_type": "traffic_shedding",
+        "parameters": {
+          "shed_percentage": 10,
+          "target_priority": "low",
+          "preserve_critical": true,
+          "expiry_seconds": 60
+        },
+        "config_before": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "config_after": {
+          "traffic_shedding": {
+            "enabled": true,
+            "shed_percentage": 10,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": "2026-12-02T12:29:43.130572Z",
+            "expiry_seconds": 60
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true,
+        "revision": null
+      },
+      {
+        "at": "2026-12-02T12:28:48.778465Z",
+        "action_type": "traffic_shedding",
+        "parameters": {
+          "shed_percentage": 10,
+          "target_priority": "low",
+          "preserve_critical": true,
+          "expiry_seconds": 60
+        },
+        "config_before": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "config_after": {
+          "traffic_shedding": {
+            "enabled": true,
+            "shed_percentage": 10,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": "2026-12-02T12:29:48.775850Z",
+            "expiry_seconds": 60
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true,
+        "revision": null
+      }
+    ],
+    "observed_outcomes": [
+      {
+        "effectiveness_score": 0.3167,
+        "observed_effectiveness": 0.3167,
+        "verdict": "ineffective",
+        "safety_ok": true,
+        "workload_comparable": true,
+        "latency_only_artifact": false,
+        "accepted": true,
+        "invalid_reason": null
+      },
+      {
+        "effectiveness_score": 0.2758,
+        "observed_effectiveness": 0.2758,
+        "verdict": "harmful",
+        "safety_ok": true,
+        "workload_comparable": true,
+        "latency_only_artifact": false,
+        "accepted": true,
+        "invalid_reason": null
+      }
+    ],
+    "belief_history": [
+      {
+        "at": "2026-12-02T12:28:37.591569Z",
+        "step": 0,
+        "event": "initialized",
+        "alpha": 0.8926,
+        "beta": 3.1074,
+        "mean": 0.2231,
+        "uncertainty": 0.4655,
+        "ci_low": 0,
+        "ci_high": 0.5881,
+        "ranking_score": 0.218,
+        "note": "RCA score is a ranking weight, not a calibrated probability."
+      },
+      {
+        "at": "2026-12-02T12:28:48.770671Z",
+        "step": 1,
+        "event": "updated",
+        "alpha": 1.3676,
+        "beta": 4.1324,
+        "mean": 0.2487,
+        "uncertainty": 0.4238,
+        "ci_low": 0,
+        "ci_high": 0.5809,
+        "effectiveness_score": 0.3167,
+        "evidence_weight": 1.5,
+        "verdict": "ineffective"
+      },
+      {
+        "at": "2026-12-02T12:28:54.414806Z",
+        "step": 2,
+        "event": "updated",
+        "alpha": 1.7813,
+        "beta": 5.2187,
+        "mean": 0.2545,
+        "uncertainty": 0.385,
+        "ci_low": 0,
+        "ci_high": 0.5563,
+        "effectiveness_score": 0.2758,
+        "evidence_weight": 1.5,
+        "verdict": "harmful"
+      }
+    ],
+    "status": "refuted",
+    "ranking_score": 0.218,
+    "prior_mean": 0.2231,
+    "service_priority": 0.5
+  },
+  "selected_mitigation": "traffic_shedding",
+  "intervention_parameters": {
+    "shed_percentage": 10,
+    "target_priority": "low",
+    "preserve_critical": true,
+    "expiry_seconds": 60
+  },
+  "rollback_status": {
+    "rolled_back": true,
+    "reason": "Intervention on backend was harmful (effectiveness=0.28); rolling back.",
+    "restored_config": {
+      "traffic_shedding": {
+        "enabled": false,
+        "shed_percentage": 0,
+        "target_priority": "low",
+        "preserve_critical": true,
+        "expires_at": null
+      },
+      "retry_control": {
+        "enabled": false,
+        "max_retries": 3,
+        "backoff_ms": 50,
+        "jitter_ms": 10
+      },
+      "concurrency_control": {
+        "enabled": false,
+        "max_concurrent_requests": 200,
+        "queue_limit": 100,
+        "preserve_critical_capacity": true
+      }
+    },
+    "readback_verified": true
+  },
+  "updated_belief_state": [
+    {
+      "service": "gateway",
+      "evidence": [
+        {
+          "type": "metric",
+          "observation": "p95 latency is 659 ms",
+          "weight": 0.25
+        }
+      ],
+      "initial_score": 0.22,
+      "uncertainty": 0.4169,
+      "alpha": 1.3026,
+      "beta": 4.1974,
+      "updated_belief": 0.2368,
+      "belief_ci_low": 0,
+      "belief_ci_high": 0.5637,
+      "prior_intervention_history": [
+        {
+          "at": "2026-12-02T12:28:37.596066Z",
+          "action_type": "traffic_shedding",
+          "parameters": {
+            "shed_percentage": 10,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expiry_seconds": 60
+          },
+          "config_before": {
+            "traffic_shedding": {
+              "enabled": false,
+              "shed_percentage": 0,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": null
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "config_after": {
+            "traffic_shedding": {
+              "enabled": true,
+              "shed_percentage": 10,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": "2026-12-02T12:29:37.593415Z",
+              "expiry_seconds": 60
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "readback_verified": true,
+          "revision": null
+        }
+      ],
+      "observed_outcomes": [
+        {
+          "effectiveness_score": 0.2716,
+          "observed_effectiveness": 0.2716,
+          "verdict": "harmful",
+          "safety_ok": true,
+          "workload_comparable": true,
+          "latency_only_artifact": false,
+          "accepted": true,
+          "invalid_reason": null
+        }
+      ],
+      "belief_history": [
+        {
+          "at": "2026-12-02T12:28:37.591443Z",
+          "step": 0,
+          "event": "initialized",
+          "alpha": 0.8952,
+          "beta": 3.1048,
+          "mean": 0.2238,
+          "uncertainty": 0.466,
+          "ci_low": 0,
+          "ci_high": 0.5891,
+          "ranking_score": 0.22,
+          "note": "RCA score is a ranking weight, not a calibrated probability."
+        },
+        {
+          "at": "2026-12-02T12:28:43.124686Z",
+          "step": 1,
+          "event": "updated",
+          "alpha": 1.3026,
+          "beta": 4.1974,
+          "mean": 0.2368,
+          "uncertainty": 0.4169,
+          "ci_low": 0,
+          "ci_high": 0.5637,
+          "effectiveness_score": 0.2716,
+          "evidence_weight": 1.5,
+          "verdict": "harmful"
+        }
+      ],
+      "status": "refuted",
+      "ranking_score": 0.22,
+      "prior_mean": 0.2238,
+      "service_priority": 0.5
+    },
+    {
+      "service": "backend",
+      "evidence": [
+        {
+          "type": "metric",
+          "observation": "p95 latency is 654 ms",
+          "weight": 0.25
+        }
+      ],
+      "initial_score": 0.218,
+      "uncertainty": 0.385,
+      "alpha": 1.7813,
+      "beta": 5.2187,
+      "updated_belief": 0.2545,
+      "belief_ci_low": 0,
+      "belief_ci_high": 0.5563,
+      "prior_intervention_history": [
+        {
+          "at": "2026-12-02T12:28:43.133298Z",
+          "action_type": "traffic_shedding",
+          "parameters": {
+            "shed_percentage": 10,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expiry_seconds": 60
+          },
+          "config_before": {
+            "traffic_shedding": {
+              "enabled": false,
+              "shed_percentage": 0,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": null
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "config_after": {
+            "traffic_shedding": {
+              "enabled": true,
+              "shed_percentage": 10,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": "2026-12-02T12:29:43.130572Z",
+              "expiry_seconds": 60
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "readback_verified": true,
+          "revision": null
+        },
+        {
+          "at": "2026-12-02T12:28:48.778465Z",
+          "action_type": "traffic_shedding",
+          "parameters": {
+            "shed_percentage": 10,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expiry_seconds": 60
+          },
+          "config_before": {
+            "traffic_shedding": {
+              "enabled": false,
+              "shed_percentage": 0,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": null
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "config_after": {
+            "traffic_shedding": {
+              "enabled": true,
+              "shed_percentage": 10,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": "2026-12-02T12:29:48.775850Z",
+              "expiry_seconds": 60
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "readback_verified": true,
+          "revision": null
+        }
+      ],
+      "observed_outcomes": [
+        {
+          "effectiveness_score": 0.3167,
+          "observed_effectiveness": 0.3167,
+          "verdict": "ineffective",
+          "safety_ok": true,
+          "workload_comparable": true,
+          "latency_only_artifact": false,
+          "accepted": true,
+          "invalid_reason": null
+        },
+        {
+          "effectiveness_score": 0.2758,
+          "observed_effectiveness": 0.2758,
+          "verdict": "harmful",
+          "safety_ok": true,
+          "workload_comparable": true,
+          "latency_only_artifact": false,
+          "accepted": true,
+          "invalid_reason": null
+        }
+      ],
+      "belief_history": [
+        {
+          "at": "2026-12-02T12:28:37.591569Z",
+          "step": 0,
+          "event": "initialized",
+          "alpha": 0.8926,
+          "beta": 3.1074,
+          "mean": 0.2231,
+          "uncertainty": 0.4655,
+          "ci_low": 0,
+          "ci_high": 0.5881,
+          "ranking_score": 0.218,
+          "note": "RCA score is a ranking weight, not a calibrated probability."
+        },
+        {
+          "at": "2026-12-02T12:28:48.770671Z",
+          "step": 1,
+          "event": "updated",
+          "alpha": 1.3676,
+          "beta": 4.1324,
+          "mean": 0.2487,
+          "uncertainty": 0.4238,
+          "ci_low": 0,
+          "ci_high": 0.5809,
+          "effectiveness_score": 0.3167,
+          "evidence_weight": 1.5,
+          "verdict": "ineffective"
+        },
+        {
+          "at": "2026-12-02T12:28:54.414806Z",
+          "step": 2,
+          "event": "updated",
+          "alpha": 1.7813,
+          "beta": 5.2187,
+          "mean": 0.2545,
+          "uncertainty": 0.385,
+          "ci_low": 0,
+          "ci_high": 0.5563,
+          "effectiveness_score": 0.2758,
+          "evidence_weight": 1.5,
+          "verdict": "harmful"
+        }
+      ],
+      "status": "refuted",
+      "ranking_score": 0.218,
+      "prior_mean": 0.2231,
+      "service_priority": 0.5
+    }
+  ],
+  "safety_events": [
+    {
+      "at": "2026-12-02T12:28:43.128532Z",
+      "kind": "rollback_completed",
+      "reason": "Intervention on gateway was harmful or ineffective (effectiveness=0.27). Rolling back and switching hypothesis.",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "gateway",
+        "restored_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:48.774112Z",
+      "kind": "rollback_completed",
+      "reason": "Intervention on backend was ineffective (effectiveness=0.32); rolling back rather than escalating, and gathering one more comparable trial.",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "backend",
+        "restored_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:54.418715Z",
+      "kind": "rollback_completed",
+      "reason": "Intervention on backend was harmful (effectiveness=0.28); rolling back.",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "backend",
+        "restored_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true
+      }
+    }
+  ],
+  "audit_log": [
+    {
+      "at": "2026-12-02T12:28:37.591925Z",
+      "event": "pre_flight_approved",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "gateway",
+        "action_type": "traffic_shedding",
+        "parameters": {
+          "shed_percentage": 10,
+          "target_priority": "low",
+          "preserve_critical": true,
+          "expiry_seconds": 60
+        },
+        "constraints": {
+          "max_intervention_pct": 30,
+          "max_experiment_duration_seconds": 120,
+          "max_critical_failure_rate": 0.02,
+          "max_resource_utilization": 0.85,
+          "max_rejected_fraction": 0.35,
+          "max_collateral_impact": 0.45,
+          "isolated_only": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:43.124459Z",
+      "event": "post_intervention_approved",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "post_metrics": {
+          "goodput_rps": 16.54,
+          "critical_request_success_rate": 1,
+          "p95_latency_ms": 665.26,
+          "p99_latency_ms": 667.96,
+          "error_rate": 0.07,
+          "recovery_time_seconds": 1.16,
+          "downstream_health": {
+            "backend": 1,
+            "gateway_downstream": 1
+          },
+          "rejected_requests": 7,
+          "cpu_utilization": 0.0187,
+          "memory_utilization": 0.1537,
+          "workload_rps": 20,
+          "duration_seconds": 5.62,
+          "request_count": 100,
+          "success_count": 93,
+          "critical_request_count": 37,
+          "critical_success_count": 37,
+          "shed_requests": 7,
+          "concurrency_rejected_requests": 0,
+          "downstream_calls": 93,
+          "retried_requests": 0,
+          "injected_fault_requests": 0,
+          "observed_at": "2026-12-02T12:28:43.122503Z",
+          "source": "real-testbed-workload"
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:43.128545Z",
+      "event": "safety_rollback_completed",
+      "details": {
+        "at": "2026-12-02T12:28:43.128532Z",
+        "kind": "rollback_completed",
+        "reason": "Intervention on gateway was harmful or ineffective (effectiveness=0.27). Rolling back and switching hypothesis.",
+        "details": {
+          "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+          "target_service": "gateway",
+          "restored_config": {
+            "traffic_shedding": {
+              "enabled": false,
+              "shed_percentage": 0,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": null
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "readback_verified": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:43.129098Z",
+      "event": "pre_flight_approved",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "backend",
+        "action_type": "traffic_shedding",
+        "parameters": {
+          "shed_percentage": 10,
+          "target_priority": "low",
+          "preserve_critical": true,
+          "expiry_seconds": 60
+        },
+        "constraints": {
+          "max_intervention_pct": 30,
+          "max_experiment_duration_seconds": 120,
+          "max_critical_failure_rate": 0.02,
+          "max_resource_utilization": 0.85,
+          "max_rejected_fraction": 0.35,
+          "max_collateral_impact": 0.45,
+          "isolated_only": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:48.770555Z",
+      "event": "post_intervention_approved",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "post_metrics": {
+          "goodput_rps": 17.09,
+          "critical_request_success_rate": 1,
+          "p95_latency_ms": 670.09,
+          "p99_latency_ms": 743.98,
+          "error_rate": 0.04,
+          "recovery_time_seconds": 1.36,
+          "downstream_health": {
+            "backend": 0.96,
+            "gateway_downstream": 0.96
+          },
+          "rejected_requests": 4,
+          "cpu_utilization": 0.0157,
+          "memory_utilization": 0.1541,
+          "workload_rps": 20,
+          "duration_seconds": 5.62,
+          "request_count": 100,
+          "success_count": 96,
+          "critical_request_count": 37,
+          "critical_success_count": 37,
+          "shed_requests": 4,
+          "concurrency_rejected_requests": 0,
+          "downstream_calls": 100,
+          "retried_requests": 0,
+          "injected_fault_requests": 0,
+          "observed_at": "2026-12-02T12:28:48.769560Z",
+          "source": "real-testbed-workload"
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:48.774124Z",
+      "event": "safety_rollback_completed",
+      "details": {
+        "at": "2026-12-02T12:28:48.774112Z",
+        "kind": "rollback_completed",
+        "reason": "Intervention on backend was ineffective (effectiveness=0.32); rolling back rather than escalating, and gathering one more comparable trial.",
+        "details": {
+          "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+          "target_service": "backend",
+          "restored_config": {
+            "traffic_shedding": {
+              "enabled": false,
+              "shed_percentage": 0,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": null
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "readback_verified": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:48.774590Z",
+      "event": "pre_flight_approved",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "target_service": "backend",
+        "action_type": "traffic_shedding",
+        "parameters": {
+          "shed_percentage": 10,
+          "target_priority": "low",
+          "preserve_critical": true,
+          "expiry_seconds": 60
+        },
+        "constraints": {
+          "max_intervention_pct": 30,
+          "max_experiment_duration_seconds": 120,
+          "max_critical_failure_rate": 0.02,
+          "max_resource_utilization": 0.85,
+          "max_rejected_fraction": 0.35,
+          "max_collateral_impact": 0.45,
+          "isolated_only": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:54.414530Z",
+      "event": "post_intervention_approved",
+      "details": {
+        "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+        "post_metrics": {
+          "goodput_rps": 16.91,
+          "critical_request_success_rate": 1,
+          "p95_latency_ms": 664.9,
+          "p99_latency_ms": 681.14,
+          "error_rate": 0.05,
+          "recovery_time_seconds": 2.06,
+          "downstream_health": {
+            "backend": 0.95,
+            "gateway_downstream": 0.95
+          },
+          "rejected_requests": 5,
+          "cpu_utilization": 0.016,
+          "memory_utilization": 0.1543,
+          "workload_rps": 20,
+          "duration_seconds": 5.62,
+          "request_count": 100,
+          "success_count": 95,
+          "critical_request_count": 37,
+          "critical_success_count": 37,
+          "shed_requests": 5,
+          "concurrency_rejected_requests": 0,
+          "downstream_calls": 100,
+          "retried_requests": 0,
+          "injected_fault_requests": 0,
+          "observed_at": "2026-12-02T12:28:54.412752Z",
+          "source": "real-testbed-workload"
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:28:54.418724Z",
+      "event": "safety_rollback_completed",
+      "details": {
+        "at": "2026-12-02T12:28:54.418715Z",
+        "kind": "rollback_completed",
+        "reason": "Intervention on backend was harmful (effectiveness=0.28); rolling back.",
+        "details": {
+          "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+          "target_service": "backend",
+          "restored_config": {
+            "traffic_shedding": {
+              "enabled": false,
+              "shed_percentage": 0,
+              "target_priority": "low",
+              "preserve_critical": true,
+              "expires_at": null
+            },
+            "retry_control": {
+              "enabled": false,
+              "max_retries": 3,
+              "backoff_ms": 50,
+              "jitter_ms": 10
+            },
+            "concurrency_control": {
+              "enabled": false,
+              "max_concurrent_requests": 200,
+              "queue_limit": 100,
+              "preserve_critical_capacity": true
+            }
+          },
+          "readback_verified": true
+        }
+      }
+    }
+  ],
+  "cleanup": {
+    "configs": [
+      {
+        "timestamp": "2026-12-02T12:28:54.421699Z",
+        "target_service": "gateway",
+        "previous_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "restored_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true,
+        "readback_mismatches": [],
+        "status": "restored"
+      },
+      {
+        "timestamp": "2026-12-02T12:28:54.424159Z",
+        "target_service": "backend",
+        "previous_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "restored_config": {
+          "traffic_shedding": {
+            "enabled": false,
+            "shed_percentage": 0,
+            "target_priority": "low",
+            "preserve_critical": true,
+            "expires_at": null
+          },
+          "retry_control": {
+            "enabled": false,
+            "max_retries": 3,
+            "backoff_ms": 50,
+            "jitter_ms": 10
+          },
+          "concurrency_control": {
+            "enabled": false,
+            "max_concurrent_requests": 200,
+            "queue_limit": 100,
+            "preserve_critical_capacity": true
+          }
+        },
+        "readback_verified": true,
+        "readback_mismatches": [],
+        "status": "restored"
+      }
+    ],
+    "fault": {
+      "service": "backend",
+      "status": "cleared",
+      "previous_fault": {
+        "mode": "none",
+        "latency_ms": 0,
+        "error_rate": 0,
+        "capacity": 1000,
+        "jitter_ms": 0
+      },
+      "fault": {
+        "mode": "none",
+        "latency_ms": 0,
+        "error_rate": 0,
+        "capacity": 1000,
+        "jitter_ms": 0
+      }
+    },
+    "verified": true,
+    "verified_configs": {
+      "gateway": {
+        "traffic_shedding": {
+          "enabled": false,
+          "shed_percentage": 0,
+          "target_priority": "low",
+          "preserve_critical": true,
+          "expires_at": null
+        },
+        "retry_control": {
+          "enabled": false,
+          "max_retries": 3,
+          "backoff_ms": 50,
+          "jitter_ms": 10
+        },
+        "concurrency_control": {
+          "enabled": false,
+          "max_concurrent_requests": 200,
+          "queue_limit": 100,
+          "preserve_critical_capacity": true
+        }
+      },
+      "backend": {
+        "traffic_shedding": {
+          "enabled": false,
+          "shed_percentage": 0,
+          "target_priority": "low",
+          "preserve_critical": true,
+          "expires_at": null
+        },
+        "retry_control": {
+          "enabled": false,
+          "max_retries": 3,
+          "backoff_ms": 50,
+          "jitter_ms": 10
+        },
+        "concurrency_control": {
+          "enabled": false,
+          "max_concurrent_requests": 200,
+          "queue_limit": 100,
+          "preserve_critical_capacity": true
+        }
+      }
+    },
+    "verified_faults": {
+      "gateway": {
+        "mode": "none",
+        "latency_ms": 0,
+        "error_rate": 0,
+        "capacity": 1000,
+        "jitter_ms": 0
+      },
+      "backend": {
+        "mode": "none",
+        "latency_ms": 0,
+        "error_rate": 0,
+        "capacity": 1000,
+        "jitter_ms": 0
+      }
+    },
+    "errors": [],
+    "fault_target": "backend"
+  },
+  "persistence": {
+    "enabled": true,
+    "id": "bcae828f-f740-4efe-b79b-8b8d1ab516bc",
+    "experiment_id": "eb0219dc-08e5-4c19-a627-2789aebf9856",
+    "status": "completed",
+    "persisted": true,
+    "steps": 3,
+    "beliefs": 2,
+    "safety_events": 3
+  },
+  "score_semantics": "RCA scores are relative ranking weights, not calibrated probabilities. updated_belief is the Beta posterior mean of intervention success under the measured, comparable workload."
+}

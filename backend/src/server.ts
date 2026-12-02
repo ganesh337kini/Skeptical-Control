@@ -8,6 +8,8 @@ import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import environmentRoutes from './routes/environments';
 import phase2Routes from './routes/phase2';
+import experimentDbRoutes from './routes/experiments';
+import controlRunsRouter, { internalControlRunsRouter } from './routes/controlRuns';
 import { errorHandler, notFound } from './middleware/errorHandler';
 
 dotenv.config();
@@ -28,8 +30,10 @@ app.use(cors({
   credentials: true
 }));
 app.use(morgan('combined'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Control-run evidence includes full pre/post telemetry and RCA payloads, which
+// exceed Express's 100kb default. Keep the limit bounded rather than unbounded.
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 app.use((req, res, next) => {
   const started = process.hrtime.bigint();
@@ -53,6 +57,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/environments', environmentRoutes);
 app.use('/api/research', phase2Routes);
+app.use('/api/research-db', experimentDbRoutes);
+app.use('/api/control-runs', controlRunsRouter);
+app.use('/internal', internalControlRunsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
