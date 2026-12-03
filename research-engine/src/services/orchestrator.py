@@ -322,6 +322,10 @@ class DockerOrchestrator:
 
         compose_project = f"skeptical-{project_id[:8]}-{uuid.uuid4().hex[:8]}"
 
+        if not self._docker_available():
+            self._cleanup_compose_project(compose_project)
+            raise RuntimeError("Docker daemon is not reachable")
+
         compose_file = self._find_compose_file(workspace_path)
         if not compose_file:
             raise ValueError(
@@ -435,7 +439,7 @@ class DockerOrchestrator:
             time.sleep(2)
 
         # Final check after deadline — accept running containers whose
-        # healthcheck simply never reported, but fail on exited/missing.
+        # healthcheck simply never reported, but fail on exited/missing/unhealthy.
         by_service = {i['service']: i for i in last_infos if i.get('service')}
         problems = []
         for svc in expected_services:
@@ -444,6 +448,9 @@ class DockerOrchestrator:
                 problems.append(f"no container for service '{svc}'")
             elif info['state'] != 'running':
                 problems.append(f"service '{svc}' state={info['state']}")
+            elif info.get('health') == 'unhealthy':
+                logs = self._tail_logs(info['id'])
+                problems.append(f"service '{svc}' health=unhealthy. Logs: {logs}")
         if problems:
             raise RuntimeError(
                 f"Timed out waiting for containers to become healthy: {'; '.join(problems)}"
@@ -493,6 +500,16 @@ class DockerOrchestrator:
             running = [c for c in containers if c['state'] == 'running']
             if not containers:
                 status = "stopped"
+            elif any(c['state'] in ('exited', 'dead') for c in containers):
+                status = "failed"
+                failed = next(c for c in containers if c['state'] in ('exited', 'dead'))
+                logs = self._tail_logs(failed['id'])
+                reason = f"Container for service '{failed['service'] or failed['name']}' is {failed['state']}. Logs: {logs}"
+            elif any(c.get('health') == 'unhealthy' for c in containers):
+                status = "failed"
+                unhealthy = next(c for c in containers if c.get('health') == 'unhealthy')
+                logs = self._tail_logs(unhealthy['id'])
+                reason = f"Container for service '{unhealthy['service'] or unhealthy['name']}' is unhealthy. Logs: {logs}"
             elif len(running) == len(containers):
                 status = "running"
             elif running:
@@ -500,11 +517,15 @@ class DockerOrchestrator:
             else:
                 status = "stopped"
 
-            return {
+            result = {
                 "environment_id": environment_id,
                 "status": status,
                 "containers": containers,
             }
+            if status == "failed":
+                result["reason"] = reason
+                result["error"] = reason
+            return result
 
         except Exception as e:
             return {
@@ -575,11 +596,23 @@ class DockerOrchestrator:
         """Best-effort removal of a partially-created environment."""
         try:
             for info in self._project_containers(compose_project):
-                for args in (['rm', '-f', '-v', info['id']],):
+                for args in (['stop', '-t', '15', info['id']], ['rm', '-f', '-v', info['id']]):
                     try:
                         self._run_docker(args, timeout=30)
                     except Exception:
                         pass
+
+            for resource, rm_args in (('network', ['network', 'rm']), ('volume', ['volume', 'rm'])):
+                ls = self._run_docker(
+                    [resource, 'ls', '-q', '--filter', f'label=com.docker.compose.project={compose_project}'],
+                    timeout=30,
+                )
+                if ls.returncode == 0:
+                    for item_id in [line.strip() for line in ls.stdout.splitlines() if line.strip()]:
+                        try:
+                            self._run_docker(rm_args + [item_id], timeout=30)
+                        except Exception:
+                            pass
             self._unregister(compose_project)
         except Exception:
             pass

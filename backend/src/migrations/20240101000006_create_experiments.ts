@@ -9,7 +9,7 @@ import { MigrationBuilder } from 'node-pg-migrate';
  */
 export function up(pgm: MigrationBuilder): void {
   pgm.createTable('experiments', {
-    id: { type: 'uuid', primaryKey: true, default: pgm.func('uuid_generate_v4()') },
+    id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     project_id: { type: 'uuid', notNull: true, references: 'projects(id)', onDelete: 'CASCADE' },
     project_version_id: { type: 'uuid', references: 'project_versions(id)', onDelete: 'SET NULL' },
     environment_id: { type: 'uuid', references: 'environments(id)', onDelete: 'SET NULL' },
@@ -22,7 +22,7 @@ export function up(pgm: MigrationBuilder): void {
   });
 
   pgm.createTable('experiment_faults', {
-    id: { type: 'uuid', primaryKey: true, default: pgm.func('uuid_generate_v4()') },
+    id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     experiment_id: {
       type: 'uuid',
       notNull: true,
@@ -40,7 +40,7 @@ export function up(pgm: MigrationBuilder): void {
   });
 
   pgm.createTable('experiment_telemetry_refs', {
-    id: { type: 'uuid', primaryKey: true, default: pgm.func('uuid_generate_v4()') },
+    id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     experiment_id: {
       type: 'uuid',
       notNull: true,
@@ -54,7 +54,7 @@ export function up(pgm: MigrationBuilder): void {
   });
 
   pgm.createTable('experiment_rca_results', {
-    id: { type: 'uuid', primaryKey: true, default: pgm.func('uuid_generate_v4()') },
+    id: { type: 'uuid', primaryKey: true, default: pgm.func('gen_random_uuid()') },
     experiment_id: {
       type: 'uuid',
       notNull: true,
