@@ -1,6 +1,6 @@
 import { cn } from '../lib/utils';
 
-type Status = 'running' | 'stopped' | 'error' | 'pending' | 'uploaded';
+type Status = 'running' | 'stopped' | 'error' | 'failed' | 'starting' | 'stopping' | 'degraded' | 'pending' | 'uploaded';
 
 interface StatusIndicatorProps {
   status: Status;
@@ -23,6 +23,26 @@ const statusConfig = {
     text: 'text-red-500',
     label: 'Error',
   },
+  failed: {
+    color: 'bg-red-500',
+    text: 'text-red-500',
+    label: 'Failed',
+  },
+  starting: {
+    color: 'bg-blue-500',
+    text: 'text-blue-500',
+    label: 'Starting',
+  },
+  stopping: {
+    color: 'bg-yellow-500',
+    text: 'text-yellow-500',
+    label: 'Stopping',
+  },
+  degraded: {
+    color: 'bg-yellow-500',
+    text: 'text-yellow-500',
+    label: 'Degraded',
+  },
   pending: {
     color: 'bg-yellow-500',
     text: 'text-yellow-500',
@@ -36,7 +56,7 @@ const statusConfig = {
 };
 
 export default function StatusIndicator({ status, className }: StatusIndicatorProps) {
-  const config = statusConfig[status];
+  const config = statusConfig[status] || statusConfig.stopped;
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
