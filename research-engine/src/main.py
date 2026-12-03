@@ -227,8 +227,13 @@ async def inspect_project(request: InspectRequest):
 @app.post("/api/environments/start")
 async def start_environment(request: StartEnvironmentRequest):
     try:
+        # Extract and validate the uploaded ZIP first — the orchestrator only
+        # starts environments from an existing workspace.
+        await inspector.inspect(request.project_id, request.upload_path)
         result = await orchestrator.start_environment(request.project_id, request.upload_path)
         return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

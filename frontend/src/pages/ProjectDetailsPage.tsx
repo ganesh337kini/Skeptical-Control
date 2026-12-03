@@ -67,7 +67,40 @@ export default function ProjectDetailsPage() {
     );
   }
 
-  const isRunning = envStatus?.liveStatus?.status === 'running';
+  const environment = envStatus?.environment;
+  const liveStatus = envStatus?.liveStatus;
+
+  // Persisted DB status is the source of truth; liveStatus refines it.
+  const envState: string =
+    environment?.status ||
+    (liveStatus?.status === 'running' ? 'running' : envStatus?.status === 'not_created' ? 'stopped' : 'stopped');
+
+  const isRunning = envState === 'running' || envState === 'degraded';
+  const isStarting = envState === 'starting';
+  const isStopping = envState === 'stopping';
+  const isBusy = isStarting || isStopping;
+  const canStart = !isRunning && !isBusy;
+  const canStop = isRunning || isStarting;
+
+  const statusLabel =
+    envState === 'starting' ? 'Starting' :
+    envState === 'stopping' ? 'Stopping' :
+    envState === 'running' ? 'Running' :
+    envState === 'degraded' ? 'Degraded' :
+    envState === 'failed' ? 'Failed' :
+    'Stopped';
+
+  const failureMessage =
+    environment?.last_error ||
+    (envState === 'failed' ? liveStatus?.error : null) ||
+    (startMutation.error
+      ? (startMutation.error as any)?.response?.data?.error || 'Failed to start environment'
+      : null) ||
+    (stopMutation.error
+      ? (stopMutation.error as any)?.response?.data?.error || 'Failed to stop environment'
+      : null);
+
+  const containers: any[] = liveStatus?.containers || [];
 
   return (
     <div className="p-8">
@@ -98,32 +131,38 @@ export default function ProjectDetailsPage() {
           </div>
           <div className="mb-4">
             <div className="text-2xl font-bold text-text dark:text-text-darkPrimary mb-1">
-              {isRunning ? 'Running' : 'Stopped'}
+              {statusLabel}
             </div>
             <div className="text-sm text-text-darkSecondary dark:text-text-darkSecondary">
-              {envStatus?.liveStatus?.containers?.length || 0} containers
+              {containers.length} container{containers.length === 1 ? '' : 's'}
             </div>
+            {failureMessage && (
+              <div className="mt-2 text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg p-2 break-words">
+                {failureMessage}
+              </div>
+            )}
           </div>
           <div className="flex gap-2">
-            {!isRunning ? (
+            {canStart ? (
               <button
                 onClick={() => startMutation.mutate()}
                 disabled={startMutation.isPending}
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-accent-primary hover:bg-accent-primaryHover text-white rounded-lg font-medium transition-colors disabled:opacity-50"
               >
                 <Play className="w-4 h-4" />
-                {startMutation.isPending ? 'Starting...' : 'Start'}
+                {startMutation.isPending || isStarting ? 'Starting...' : 'Start'}
               </button>
-            ) : (
+            ) : null}
+            {canStop ? (
               <button
                 onClick={() => stopMutation.mutate()}
-                disabled={stopMutation.isPending}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
+                disabled={stopMutation.isPending || isStopping}
+                className={canStart ? 'flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50' : 'flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50'}
               >
                 <Square className="w-4 h-4" />
-                {stopMutation.isPending ? 'Stopping...' : 'Stop'}
+                {stopMutation.isPending || isStopping ? 'Stopping...' : 'Stop'}
               </button>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -181,20 +220,31 @@ export default function ProjectDetailsPage() {
           </Link>
         </div>
 
-        {envStatus?.liveStatus?.containers && envStatus.liveStatus.containers.length > 0 ? (
+        {containers.length > 0 ? (
           <div className="space-y-3">
-            {envStatus.liveStatus.containers.map((container: any) => (
+            {containers.map((container: any) => (
               <div
                 key={container.id}
                 className="p-4 bg-background dark:bg-background-dark border border-border dark:border-border-dark rounded-lg"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="font-medium text-text dark:text-text-darkPrimary">{container.name}</div>
-                    <div className="text-xs text-text-darkTertiary mt-1">{container.id.slice(0, 12)}</div>
+                    <div className="font-medium text-text dark:text-text-darkPrimary">
+                      {container.service || container.name}
+                    </div>
+                    <div className="text-xs text-text-darkTertiary mt-1">
+                      {container.name} · {container.id.slice(0, 12)}
+                      {container.health ? ` · health: ${container.health}` : ''}
+                    </div>
                   </div>
                   <StatusIndicator
-                    status={container.status === 'running' ? 'running' : 'stopped'}
+                    status={
+                      container.state === 'running' || container.status === 'running'
+                        ? container.health === 'unhealthy'
+                          ? 'failed'
+                          : 'running'
+                        : 'stopped'
+                    }
                   />
                 </div>
               </div>
@@ -204,7 +254,13 @@ export default function ProjectDetailsPage() {
           <EmptyState
             icon={Server}
             title="No containers running"
-            description="Start the environment to see container status"
+            description={
+              envState === 'failed'
+                ? 'Environment failed to start — see the error above'
+                : envState === 'starting' || envState === 'stopping'
+                  ? 'Environment transition in progress…'
+                  : 'Start the environment to see container status'
+            }
           />
         )}
       </div>
