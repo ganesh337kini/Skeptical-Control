@@ -1,9 +1,10 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 import os
 import asyncio
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -15,6 +16,23 @@ from src.services.experiment_store import ExperimentStore
 from src.services.rca import ExplainableRCA
 from src.services.service_priority import ServicePriority
 from src.services.experimentation import WorkloadRunner, ToxiproxyController
+from src.services.control import (
+    ActionType,
+    ControlPersistence,
+    ControlPersistenceError,
+    ControlTestbedClient,
+    MitigationExecutionError,
+    MitigationExecutor,
+    RealControlExperiment,
+    RealExperimentError,
+    RealExperimentSettings,
+    SafetyConstraints,
+    SafetyEngine,
+    TestbedFaultSettings,
+    WorkloadSettings,
+)
+from datetime import datetime
+from typing import Any, Dict, List
 
 
 class InspectRequest(BaseModel):
@@ -68,6 +86,40 @@ class PriorityRequest(BaseModel):
     failure_severity: dict = {}
     urgency: dict = {}
 
+
+class ControlRunRequest(BaseModel):
+    """A real control experiment against the isolated testbed.
+
+    There are deliberately no synthetic metric fields and no default suspect list:
+    pre/post telemetry, RCA hypotheses and service priorities are produced by the run.
+    """
+
+    fault: TestbedFaultSettings = TestbedFaultSettings()
+    workload: WorkloadSettings = WorkloadSettings(
+        target_rps=24.0,
+        duration_seconds=6.0,
+        concurrency=24,
+        critical_fraction=0.25,
+        request_timeout_seconds=3.0,
+        seed=42,
+    )
+    available_actions: List[ActionType] = [
+        ActionType.TRAFFIC_SHEDDING,
+        ActionType.RETRY_CONTROL,
+        ActionType.CONCURRENCY_CONTROL,
+    ]
+    safety_constraints: Optional[SafetyConstraints] = None
+    environment_mode: str = "isolated"
+    max_iterations: int = 4
+    # Optional explicit hypotheses for controlled evaluation. The default path
+    # always runs Phase 2 RCA on the pre-intervention telemetry.
+    rca_suspects: Optional[List[Dict[str, Any]]] = None
+    service_priorities: Dict[str, float] = {}
+
+
+class EmergencyStopRequest(BaseModel):
+    reason: str = "Operator triggered emergency stop"
+
 WORKSPACE_DIR = Path(os.getenv('WORKSPACE_DIR', '/app/workspaces'))
 UPLOAD_DIR = Path(os.getenv('UPLOAD_DIR', '/app/uploads'))
 
@@ -82,6 +134,24 @@ rca_engine = ExplainableRCA()
 priority_engine = ServicePriority()
 workload_runner = WorkloadRunner()
 toxiproxy = ToxiproxyController()
+control_testbed_client = ControlTestbedClient(
+    gateway_url=os.getenv("CONTROL_TESTBED_URL", "http://localhost:18080"),
+    backend_url=os.getenv("CONTROL_TESTBED_BACKEND_URL", "http://localhost:18081"),
+    token=os.getenv("CONTROL_TESTBED_TOKEN", ""),
+    timeout_seconds=float(os.getenv("CONTROL_TESTBED_TIMEOUT_SECONDS", "8")),
+)
+mitigation_executor = MitigationExecutor(client=control_testbed_client)
+safety_engine = SafetyEngine()
+real_control_experiment = RealControlExperiment(
+    client=control_testbed_client,
+    executor=mitigation_executor,
+    rca_engine=rca_engine,
+    priority_engine=priority_engine,
+    safety=safety_engine,
+)
+control_persistence = ControlPersistence()
+control_run_lock = threading.Lock()
+control_runs_in_progress: set[str] = set()
 
 
 @asynccontextmanager
@@ -378,6 +448,272 @@ async def reset_experiment(experiment_id: str):
         return exp
 
     return experiment_store.update(experiment_id, mutate)
+
+
+@app.post("/api/experiments/{experiment_id}/control/run")
+async def run_skeptical_control(
+    experiment_id: str, body: ControlRunRequest, http_request: Request
+):
+    experiment = experiment_store.get(experiment_id)
+    if not experiment:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+
+    with control_run_lock:
+        if experiment_id in control_runs_in_progress:
+            raise HTTPException(
+                status_code=409,
+                detail="A control run is already in progress for this experiment.",
+            )
+        control_runs_in_progress.add(experiment_id)
+        experiment = experiment_store.update(
+            experiment_id,
+            lambda exp: {
+                **exp,
+                "status": "control_running",
+                "timeline": exp["timeline"]
+                + [
+                    {
+                        "at": datetime.utcnow().isoformat() + "Z",
+                        "event": "skeptical_control_started",
+                        "details": {"environment_mode": body.environment_mode},
+                    }
+                ],
+            },
+        )
+
+    user_id = http_request.headers.get("x-user-id") or None
+    try:
+        settings = RealExperimentSettings(**body.model_dump())
+        result = await asyncio.to_thread(
+            real_control_experiment.run, experiment_id, settings
+        )
+    except RealExperimentError as exc:
+        control_runs_in_progress.discard(experiment_id)
+        experiment_store.update(
+            experiment_id,
+            lambda exp: {
+                **exp,
+                "status": "control_failed",
+                "timeline": exp["timeline"]
+                + [
+                    {
+                        "at": datetime.utcnow().isoformat() + "Z",
+                        "event": "skeptical_control_failed",
+                        "details": {"error": str(exc), "evidence": exc.details},
+                    }
+                ],
+            },
+        )
+        raise HTTPException(status_code=503, detail=f"Real testbed execution failed: {exc}")
+    except Exception as exc:
+        control_runs_in_progress.discard(experiment_id)
+        experiment_store.update(
+            experiment_id,
+            lambda exp: {
+                **exp,
+                "status": "control_failed",
+                "timeline": exp["timeline"]
+                + [
+                    {
+                        "at": datetime.utcnow().isoformat() + "Z",
+                        "event": "skeptical_control_failed",
+                        "details": {"error": str(exc)},
+                    }
+                ],
+            },
+        )
+        raise HTTPException(status_code=500, detail=f"Control run failed: {exc}")
+    finally:
+        control_runs_in_progress.discard(experiment_id)
+
+    persistence: Dict[str, Any]
+    try:
+        persistence = await asyncio.to_thread(
+            control_persistence.persist,
+            result,
+            experiment_id=experiment_id,
+            experiment_name=experiment.get("name"),
+            user_id=user_id,
+        )
+    except ControlPersistenceError as exc:
+        persistence = {"enabled": True, "error": str(exc)}
+        safety_engine.record_executor_failure(
+            experiment_id,
+            "Database persistence failed after a completed control run",
+            {"error": str(exc)},
+        )
+    result["persistence"] = persistence
+
+    def mutate(exp):
+        exp["control"] = result
+        exp["rca"] = result["rca"]
+        exp["baseline"] = {
+            "captured_at": result["pre_workload"]["completed_at"],
+            "metrics": result["pre_workload"]["metrics"],
+            "workload": result["workload"],
+            "source": "real-testbed-workload",
+        }
+        exp["service_rankings"] = result.get("priority_rankings") or []
+        exp["status"] = f"control_{result['final_decision'].lower()}"
+        exp["timeline"].append(
+            {
+                "at": datetime.utcnow().isoformat() + "Z",
+                "event": "skeptical_control_completed",
+                "details": {
+                    "final_decision": result["final_decision"],
+                    "iterations": result["iterations"],
+                    "selected_service": (result.get("selected_hypothesis") or {}).get(
+                        "service"
+                    ),
+                    "persisted": bool(persistence.get("enabled"))
+                    and not persistence.get("error"),
+                    "persistence_id": persistence.get("id"),
+                },
+            }
+        )
+        return exp
+
+    return experiment_store.update(experiment_id, mutate)
+
+
+@app.get("/api/experiments/{experiment_id}/control")
+async def get_skeptical_control(experiment_id: str):
+    experiment = experiment_store.get(experiment_id)
+    if not experiment:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    return {
+        "experiment_id": experiment_id,
+        "control": experiment.get("control"),
+        "rca": experiment.get("rca"),
+        "baseline": experiment.get("baseline"),
+        "emergency_stop_active": safety_engine.emergency_stop_active,
+        "run_in_progress": experiment_id in control_runs_in_progress,
+        "safety_events": safety_engine.safety_events[-20:],
+        "audit_log": safety_engine.audit_log[-30:],
+    }
+
+
+@app.post("/api/experiments/{experiment_id}/control/rollback")
+async def rollback_skeptical_control(experiment_id: str):
+    experiment = experiment_store.get(experiment_id)
+    if not experiment:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+
+    try:
+        restored = await asyncio.to_thread(mitigation_executor.rollback_all)
+    except MitigationExecutionError as exc:
+        safety_engine.record_executor_failure(
+            experiment_id, "Manual rollback failed", {"error": str(exc)}
+        )
+        raise HTTPException(status_code=503, detail=f"Rollback failed: {exc}")
+    safety_engine.record_rollback(
+        experiment_id,
+        "Manual rollback triggered by operator",
+        {"restored": restored},
+    )
+
+    def mutate(exp):
+        if exp.get("control"):
+            exp["control"]["rollback_status"] = {
+                "rolled_back": True,
+                "reason": "Manual rollback triggered by operator",
+                "restored_config": restored,
+                "readback_verified": all(
+                    item.get("readback_verified", False) for item in restored
+                ),
+            }
+            exp["control"]["final_decision"] = "ROLLBACK"
+            exp["control"]["status"] = "rolled_back"
+        exp["status"] = "control_rolled_back"
+        exp["timeline"].append(
+            {
+                "at": datetime.utcnow().isoformat() + "Z",
+                "event": "control_manual_rollback",
+                "details": {"restored": len(restored)},
+            }
+        )
+        return exp
+
+    return experiment_store.update(experiment_id, mutate)
+
+
+@app.post("/api/experiments/{experiment_id}/control/emergency-stop")
+async def trigger_emergency_stop(experiment_id: str, request: EmergencyStopRequest):
+    experiment = experiment_store.get(experiment_id)
+    if not experiment:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+
+    event = safety_engine.trigger_emergency_stop(request.reason)
+    safety_engine.cancel_experiment(experiment_id, request.reason)
+    try:
+        restored = await asyncio.to_thread(mitigation_executor.rollback_all)
+        rollback_error = None
+    except MitigationExecutionError as exc:
+        restored = []
+        rollback_error = str(exc)
+        safety_engine.record_executor_failure(
+            experiment_id, "Emergency-stop rollback failed", {"error": rollback_error}
+        )
+
+    def mutate(exp):
+        if exp.get("control"):
+            exp["control"]["rollback_status"] = {
+                "rolled_back": rollback_error is None,
+                "reason": request.reason,
+                "restored_config": restored,
+                "error": rollback_error,
+            }
+            exp["control"]["final_decision"] = "ABSTAIN"
+            exp["control"]["status"] = "emergency_stopped"
+        exp["status"] = "emergency_stopped"
+        exp["timeline"].append(
+            {
+                "at": event["at"],
+                "event": "emergency_stop",
+                "details": {"reason": request.reason, "rollback_error": rollback_error},
+            }
+        )
+        return exp
+
+    return experiment_store.update(experiment_id, mutate)
+
+
+@app.post("/api/experiments/{experiment_id}/control/emergency-stop/clear")
+async def clear_emergency_stop(experiment_id: str):
+    experiment = experiment_store.get(experiment_id)
+    if not experiment:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    event = safety_engine.clear_emergency_stop()
+    return {"emergency_stop_active": safety_engine.emergency_stop_active, "event": event}
+
+
+@app.post("/api/experiments/{experiment_id}/control/replay")
+async def replay_skeptical_control(experiment_id: str, http_request: Request):
+    experiment = experiment_store.get(experiment_id)
+    if not experiment:
+        raise HTTPException(status_code=404, detail="Experiment not found")
+    control = experiment.get("control") or {}
+    saved_config = control.get("saved_config")
+    if not saved_config:
+        raise HTTPException(status_code=400, detail="No saved control configuration to replay")
+
+    replay_body = ControlRunRequest(**saved_config)
+    updated = await run_skeptical_control(experiment_id, replay_body, http_request)
+    replayed = updated.get("control") or {}
+    return {
+        "replayed": True,
+        "original_decision": control.get("final_decision"),
+        "replayed_decision": replayed.get("final_decision"),
+        "same_final_decision": control.get("final_decision")
+        == replayed.get("final_decision"),
+        "deterministic_claim": False,
+        "note": (
+            "Replay re-executes the saved real workload and fault configuration. "
+            "Network timing and stochastic shedding mean outcomes are not byte-identical; "
+            "the decision may legitimately differ."
+        ),
+        "experiment": updated,
+    }
 
 
 if __name__ == "__main__":

@@ -133,6 +133,23 @@
 - [x] Independent service investigation priority ranking
 - [x] Monitoring, fault, RCA, health, topology, and timeline frontend routes
 
+## Phase 3 — Skeptical Control and Automated Mitigation Engine — Completed
+
+- [x] Modular Python control engine (`models.py`, `belief.py`, `evaluator.py`, `safety.py`, `mitigation_executor.py`, `controller.py`)
+- [x] Conservative Beta-Bernoulli beliefs; RCA scores are ranking weights, never calibrated probabilities
+- [x] Refused belief updates for unsafe, non-comparable, or latency-only-artifact evidence
+- [x] Real isolated Node.js control testbed with enforcement, fault injection, metrics reset, config APIs
+- [x] Real HTTP workload runner producing goodput, critical success, p95/p99, errors, rejection and health metrics
+- [x] Real apply/readback/restore executor for `traffic_shedding`, `retry_control`, `concurrency_control`
+- [x] All six decisions: `KEEP`, `INCREASE_CAUTIOUSLY`, `ROLLBACK`, `TEST_NEXT_HYPOTHESIS`, `GATHER_MORE_EVIDENCE`, `ABSTAIN`
+- [x] Automatic rollback, emergency stop, cancellation, per-run scoped audit/safety events
+- [x] Ineffective results never escalate; exhausted hypotheses terminate as `ABSTAIN`
+- [x] FastAPI real control run/state/rollback/emergency-stop/replay (non-deterministic replay) endpoints
+- [x] PostgreSQL migrations and internal/authenticated persistence APIs for runs, steps, beliefs, metrics, safety events
+- [x] Frontend `/control` page using real form inputs and API-returned RCA/belief/metric data
+- [x] Verification: research 18 passed, backend 8 passed, frontend 7 passed, builds pass
+- [x] Documentation: `docs/PHASE3_AUDIT.md`, `PHASE3_ARCHITECTURE.md`, `PHASE3_ALGORITHM.md`, `PHASE3_SAFETY.md`, `PHASE3_API.md`, `PHASE3_TESTING.md`, `PHASE3_ACCEPTANCE.md`
+
 ## Completion Checklist
 
 ### Manual Testing

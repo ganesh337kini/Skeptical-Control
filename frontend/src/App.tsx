@@ -12,6 +12,7 @@ import ProjectDetailsPage from './pages/ProjectDetailsPage';
 import ServiceTopologyPage from './pages/ServiceTopologyPage';
 import SettingsPage from './pages/SettingsPage';
 import { LiveMonitoringPage, FaultInjectionPage, RCAAnalysisPage, ServiceHealthPage, ExperimentTimelinePage } from './pages/Phase2Pages';
+import SkepticalControlPage from './pages/SkepticalControlPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -58,6 +59,7 @@ function App() {
                 <Route path="rca" element={<RCAAnalysisPage />} />
                 <Route path="health" element={<ServiceHealthPage />} />
                 <Route path="timeline" element={<ExperimentTimelinePage />} />
+                <Route path="control" element={<SkepticalControlPage />} />
               </Route>
             </Routes>
           </BrowserRouter>

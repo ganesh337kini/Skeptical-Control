@@ -40,6 +40,7 @@ class ExperimentStore:
             "baseline": None,
             "rca": None,
             "service_rankings": [],
+            "control": None,
         }
         with self._lock:
             self._experiment_path(experiment_id).write_text(json.dumps(experiment, indent=2), encoding="utf-8")

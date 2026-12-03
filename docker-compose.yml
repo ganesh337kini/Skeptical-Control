@@ -31,6 +31,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
       RESEARCH_ENGINE_URL: http://research-engine:8000
+      INTERNAL_CONTROL_TOKEN: ${INTERNAL_CONTROL_TOKEN:-dev-internal-control-token}
     ports:
       - "3001:3001"
     depends_on:
@@ -39,7 +40,6 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
-      - /app/dist
       - project_uploads:/app/uploads
       - workspaces:/app/workspaces
 
@@ -58,6 +58,13 @@ services:
       DOCKER_MEMORY_LIMIT: ${DOCKER_MEMORY_LIMIT:-2g}
       DOCKER_TIME_LIMIT: ${DOCKER_TIME_LIMIT:-300}
       TOXIPROXY_URL: http://toxiproxy:8474
+      TESTBED_URL: http://testbed:4000
+      BACKEND_URL: http://backend:3001
+      CONTROL_TESTBED_URL: ${CONTROL_TESTBED_URL:-http://host.docker.internal:18080}
+      CONTROL_TESTBED_BACKEND_URL: ${CONTROL_TESTBED_BACKEND_URL:-http://host.docker.internal:18081}
+      CONTROL_TESTBED_TOKEN: ${CONTROL_TESTBED_TOKEN:-}
+      CONTROL_PERSISTENCE_URL: http://backend:3001/internal/control-runs
+      CONTROL_PERSISTENCE_TOKEN: ${INTERNAL_CONTROL_TOKEN:-dev-internal-control-token}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
     volumes:
       - ./research-engine:/app
@@ -68,6 +75,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     ports:
       - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - backend
 
