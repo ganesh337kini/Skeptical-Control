@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 import shutil
 
+from src.services.orchestrator import find_compose_files
+
 
 class ProjectInspector:
     def __init__(self, upload_dir: Path, workspace_dir: Path):
@@ -43,7 +45,7 @@ class ProjectInspector:
         compose_files = self._find_docker_compose_files(workspace_path)
         if not compose_files:
             shutil.rmtree(workspace_path, ignore_errors=True)
-            raise ValueError("No docker-compose.yml or docker-compose.yaml file found")
+            raise ValueError("No supported Docker Compose file found (docker-compose.yml/.yaml or compose.yml/.yaml)")
 
         # Parse docker-compose files
         compose_data = self._parse_docker_compose(compose_files[0])
@@ -86,14 +88,10 @@ class ProjectInspector:
 
     def _find_docker_compose_files(self, workspace_path: Path) -> List[Path]:
         """
-        Find docker-compose files in the workspace.
+        Find docker-compose files in the workspace (recursive — uploaded
+        archives often nest the project under a single top-level folder).
         """
-        compose_files = []
-        for name in ['docker-compose.yml', 'docker-compose.yaml']:
-            path = workspace_path / name
-            if path.exists():
-                compose_files.append(path)
-        return compose_files
+        return find_compose_files(workspace_path)
 
     def _parse_docker_compose(self, compose_file: Path) -> Dict[str, Any]:
         """

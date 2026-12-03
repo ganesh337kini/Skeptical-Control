@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 import os
 import asyncio
 import threading
+import uuid
 from pathlib import Path
 from typing import Optional
 
@@ -30,6 +31,18 @@ from src.services.control import (
     SafetyEngine,
     TestbedFaultSettings,
     WorkloadSettings,
+)
+from src.services.phase4.models import (
+    APPROACHES,
+    SCENARIOS,
+    Phase4BatchSpec,
+    sanitize_json,
+)
+from src.services.phase4.persistence import ExperimentPersistence
+from src.services.phase4.runner import (
+    Phase4Runner,
+    _effective_approach_spec,
+    _is_unsafe_approach,
 )
 from datetime import datetime
 from typing import Any, Dict, List
@@ -153,6 +166,20 @@ control_persistence = ControlPersistence()
 control_run_lock = threading.Lock()
 control_runs_in_progress: set[str] = set()
 
+# Phase 4 scientific evaluation. A single batch may run at a time because all
+# trials share the one isolated testbed.
+experiment_persistence = ExperimentPersistence()
+phase4_runner = Phase4Runner(
+    client=control_testbed_client,
+    executor=mitigation_executor,
+    safety=safety_engine,
+    persistence=experiment_persistence,
+)
+phase4_lock = threading.Lock()
+phase4_batches: Dict[str, Dict[str, Any]] = {}
+phase4_cancel_events: Dict[str, threading.Event] = {}
+phase4_active_batch: Optional[str] = None
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -200,8 +227,13 @@ async def inspect_project(request: InspectRequest):
 @app.post("/api/environments/start")
 async def start_environment(request: StartEnvironmentRequest):
     try:
+        # Extract and validate the uploaded ZIP first — the orchestrator only
+        # starts environments from an existing workspace.
+        await inspector.inspect(request.project_id, request.upload_path)
         result = await orchestrator.start_environment(request.project_id, request.upload_path)
         return result
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -713,6 +745,239 @@ async def replay_skeptical_control(experiment_id: str, http_request: Request):
             "the decision may legitimately differ."
         ),
         "experiment": updated,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Phase 4 — scientific evaluation batches
+# ---------------------------------------------------------------------------
+
+def _phase4_public(batch: Dict[str, Any]) -> Dict[str, Any]:
+    """Batch record safe for API responses (trials listed separately)."""
+    return sanitize_json({k: v for k, v in batch.items() if k != "trials"})
+
+
+@app.post("/api/phase4/batches", status_code=202)
+async def start_phase4_batch(spec: Phase4BatchSpec):
+    global phase4_active_batch
+    with phase4_lock:
+        if phase4_active_batch is not None:
+            active = phase4_batches.get(phase4_active_batch) or {}
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "A Phase 4 batch is already running "
+                    f"({phase4_active_batch}, status={active.get('status')}). "
+                    "Cancel it or wait for completion before starting another."
+                ),
+            )
+        unknown_scenarios = [s for s in spec.scenarios if s not in SCENARIOS]
+        unknown_approaches = [a for a in spec.approaches if a not in APPROACHES]
+        if unknown_scenarios or unknown_approaches:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "unknown_scenarios": unknown_scenarios,
+                    "unknown_approaches": unknown_approaches,
+                },
+            )
+        unsafe = [
+            a for a in spec.approaches
+            if _is_unsafe_approach(_effective_approach_spec(spec, a))
+        ]
+        if unsafe and not spec.allow_unsafe_simulations:
+            raise HTTPException(
+                status_code=400,
+                detail={
+                    "error": "unsafe ablation variants require "
+                             "allow_unsafe_simulations=true",
+                    "unsafe_approaches": unsafe,
+                },
+            )
+
+        batch_id = f"p4{uuid.uuid4().hex[:8]}"
+        cancel_event = threading.Event()
+        phase4_batches[batch_id] = {
+            "batch_id": batch_id,
+            "name": spec.name,
+            "status": "running",
+            "spec": spec.model_dump(mode="json"),
+            "progress": {"total": 0, "completed": 0, "failed": 0,
+                         "cancelled": 0, "current": None},
+            "started_at": datetime.utcnow().isoformat() + "Z",
+        }
+        phase4_cancel_events[batch_id] = cancel_event
+        phase4_active_batch = batch_id
+
+        def _run():
+            global phase4_active_batch
+
+            def _progress(batch):
+                with phase4_lock:
+                    stored = phase4_batches.get(batch_id) or {}
+                    stored.update(
+                        {
+                            "status": batch.get("status", "running"),
+                            "progress": batch.get("progress"),
+                            "trials": batch.get("trials", []),
+                            "n_trials": len(batch.get("trials", [])),
+                        }
+                    )
+                    phase4_batches[batch_id] = stored
+
+            try:
+                batch = phase4_runner.run_batch(
+                    spec,
+                    batch_id=batch_id,
+                    cancel_event=cancel_event,
+                    progress_cb=_progress,
+                )
+            except Exception as exc:
+                batch = {
+                    "batch_id": batch_id,
+                    "status": "failed",
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "completed_at": datetime.utcnow().isoformat() + "Z",
+                }
+            with phase4_lock:
+                phase4_batches[batch_id] = batch
+                phase4_cancel_events.pop(batch_id, None)
+                if phase4_active_batch == batch_id:
+                    phase4_active_batch = None
+
+        thread = threading.Thread(target=_run, daemon=True)
+        thread.start()
+        return {
+            "status": "accepted",
+            "batch_id": batch_id,
+            "message": "Phase 4 batch started. Poll /api/phase4/batches for progress.",
+        }
+
+
+@app.get("/api/phase4/batches")
+async def list_phase4_batches():
+    with phase4_lock:
+        local = [_phase4_public(b) for b in phase4_batches.values()]
+    persisted = {"batches": []}
+    try:
+        persisted = experiment_persistence.list_batches()
+    except Exception:
+        pass
+    return {
+        "active_batch": phase4_active_batch,
+        "local_batches": sorted(local, key=lambda b: b.get("started_at", ""), reverse=True),
+        "persisted_batches": persisted.get("batches", []),
+        "persistence_enabled": experiment_persistence.enabled,
+    }
+
+
+@app.get("/api/phase4/batches/{batch_id}")
+async def get_phase4_batch(batch_id: str, include_trials: bool = False):
+    batch = phase4_batches.get(batch_id)
+    if batch is not None:
+        out = _phase4_public(batch)
+        if include_trials:
+            out["trials"] = sanitize_json(batch.get("trials", []))
+        return out
+    # Fall back to persisted summary + trials from PostgreSQL via backend.
+    try:
+        trials = experiment_persistence.list_trials(batch_id=batch_id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Persistence unavailable: {exc}")
+    rows = trials.get("experiments", []) if isinstance(trials, dict) else []
+    if not rows:
+        raise HTTPException(status_code=404, detail="Batch not found")
+    return {
+        "batch_id": batch_id,
+        "status": "persisted",
+        "source": "postgresql",
+        "n_trials": len(rows),
+        "trials": rows if include_trials else [
+            {k: r.get(k) for k in (
+                "id", "scenario", "algorithm", "corruption_level", "random_seed",
+                "status", "aggregated_metrics", "final_outcome", "created_at",
+            )}
+            for r in rows
+        ],
+    }
+
+
+@app.post("/api/phase4/batches/{batch_id}/cancel")
+async def cancel_phase4_batch(batch_id: str):
+    event = phase4_cancel_events.get(batch_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="No running batch with that id")
+    event.set()
+    return {"cancel_requested": True, "batch_id": batch_id,
+            "note": "Cancellation takes effect between trials; the in-flight trial completes."}
+
+
+@app.get("/api/phase4/trials")
+async def list_phase4_trials(batch_id: Optional[str] = None,
+                             scenario: Optional[str] = None,
+                             algorithm: Optional[str] = None,
+                             corruption_level: Optional[float] = None):
+    try:
+        data = experiment_persistence.list_trials(batch_id=batch_id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Persistence unavailable: {exc}")
+    rows = data.get("experiments", []) if isinstance(data, dict) else []
+    if scenario:
+        rows = [r for r in rows if r.get("scenario") == scenario]
+    if algorithm:
+        rows = [r for r in rows if r.get("algorithm") == algorithm]
+    if corruption_level is not None:
+        rows = [r for r in rows if float(r.get("corruption_level", -1)) == corruption_level]
+    return {"count": len(rows), "trials": rows}
+
+
+@app.get("/api/phase4/analysis")
+async def get_phase4_analysis(batch_id: Optional[str] = None):
+    if batch_id and batch_id in phase4_batches:
+        return {"batch_id": batch_id, "analysis": phase4_batches[batch_id].get("analysis")}
+    persisted = experiment_persistence.list_batches()
+    batches = persisted.get("batches", []) if isinstance(persisted, dict) else []
+    if batch_id:
+        match = [b for b in batches if b.get("id") == batch_id]
+        if not match:
+            raise HTTPException(status_code=404, detail="Batch not found")
+        return {"batch_id": batch_id, "analysis": match[0].get("statistical_analysis")}
+    return {
+        "batches": [
+            {
+                "id": b.get("id"),
+                "name": b.get("name"),
+                "status": b.get("status"),
+                "has_analysis": bool(b.get("statistical_analysis")),
+            }
+            for b in batches
+        ]
+    }
+
+
+@app.get("/api/phase4/health")
+async def phase4_health():
+    try:
+        services = {}
+        for service in control_testbed_client.services:
+            services[service] = {
+                "available": control_testbed_client.available(service),
+                "environment_mode": (control_testbed_client.health(service) or {}).get(
+                    "environment_mode"
+                ),
+            }
+        testbed_ok = all(
+            s["available"] and s["environment_mode"] == "isolated"
+            for s in services.values()
+        )
+    except Exception as exc:
+        return {"testbed": "unreachable", "error": str(exc), "ready": False}
+    return {
+        "testbed": "isolated" if testbed_ok else "not_ready",
+        "services": services,
+        "persistence_enabled": experiment_persistence.enabled,
+        "active_batch": phase4_active_batch,
+        "ready": testbed_ok,
     }
 
 
