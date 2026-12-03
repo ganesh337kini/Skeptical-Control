@@ -178,6 +178,23 @@
 - [ ] Backend type-check passes
 - [ ] Research engine type-check passes
 
+## Phase 5 — Final Integration and Hardening
+
+- [x] Repository and branch audit
+- [x] Phase 4 implementation/evidence audit
+- [x] Fresh PostgreSQL migrations completed
+- [x] Docker Compose platform stack starts
+- [x] Backend, frontend, and research engine health verified
+- [x] Real sample ZIP upload, start, status, logs, stop, and cleanup verified
+- [x] Invalid ZIP error and persisted failed status verified
+- [x] Backend, frontend, and research-engine builds/tests verified
+- [ ] Browser automation across all final pages
+- [ ] All external sample ZIP variants
+- [ ] Real fault/RCA/mitigation end-to-end run
+- [ ] 585 historical research rows independently verified or reproduced
+
+See `docs/PHASE5_AUDIT.md`, `docs/PHASE5_IMPLEMENTATION_REPORT.md`, `docs/PHASE5_TEST_REPORT.md`, `docs/SECURITY_REVIEW.md`, and `docs/RESEARCH_REPRODUCIBILITY.md`.
+
 ## Completion Checklist
 
 ### Manual Testing

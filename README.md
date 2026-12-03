@@ -129,6 +129,12 @@ Phase 1: Foundation and Isolated Microservice Testbed - Completed
 
 Phase 2: Fault Injection, Observability and Root-Cause Analysis - Implemented; integration verification is environment-dependent
 
+Phase 3: Skeptical Control - Implemented and unit/build verified
+
+Phase 4: Comparative scientific evaluation - Implemented; historical 585-row evidence is preserved in reports but is not locally verified in a fresh database
+
+Phase 5: Integration and hardening - Docker startup, migration, lifecycle, cleanup, and invalid-archive paths verified; broader end-to-end scenarios remain to be completed
+
 Phase 3: Skeptical Control and Automated Mitigation Engine - Completed and verified against the isolated real testbed
 
 See [PHASE_STATUS.md](./PHASE_STATUS.md) for detailed progress.

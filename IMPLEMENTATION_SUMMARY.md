@@ -377,3 +377,9 @@ Phase 1 of Skeptical Control provides a solid foundation for the platform with:
 - Security best practices
 
 The platform is ready for testing and verification before proceeding to Phase 2 (Fault Injection, Observability, and RCA).
+
+## Phase 5 Integration and Hardening Addendum
+
+Phase 5 verified a fresh PostgreSQL migration, backend/frontend/research-engine startup, real sample ZIP upload and Docker Compose execution, container status and logs, stop and cleanup, and invalid-ZIP failure reporting.
+
+The real environment result is preserved in `docs/PHASE5_AUDIT.md` and `docs/PHASE5_TEST_REPORT.md`. Browser-wide acceptance, fault/RCA/mitigation execution, all named sample archives, and historical 585-row research reproduction remain explicitly not verified.
