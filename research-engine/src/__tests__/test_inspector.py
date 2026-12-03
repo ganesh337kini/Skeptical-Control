@@ -55,7 +55,7 @@ async def test_inspect_no_compose_file(inspector):
     with zipfile.ZipFile(zip_path, 'w') as zf:
         zf.writestr('README.md', 'Test')
 
-    with pytest.raises(ValueError, match="No docker-compose"):
+    with pytest.raises(ValueError, match="No supported Docker Compose"):
         await inspector.inspect('test-project', str(zip_path))
 
 

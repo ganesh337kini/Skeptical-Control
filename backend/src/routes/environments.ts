@@ -108,9 +108,12 @@ router.get('/:projectId/status', async (req: AuthRequest, res: Response, next) =
 
     // Reconcile: an env we believe is running whose containers are gone is
     // stopped; partially-up containers are degraded.
-    if ((latest.status === 'running' || latest.status === 'degraded') && liveStatus) {
+    if ((latest.status === 'running' || latest.status === 'degraded' || latest.status === 'starting') && liveStatus) {
       if (liveStatus.status === 'stopped') {
         latest = await EnvironmentModel.updateStatus(latest.id, 'stopped');
+      } else if (liveStatus.status === 'failed' || liveStatus.status === 'error') {
+        const reason = liveStatus.reason || liveStatus.error || 'Environment failed';
+        latest = await EnvironmentModel.updateStatus(latest.id, 'failed', reason);
       } else if (liveStatus.status === 'degraded' && latest.status !== 'degraded') {
         latest = await EnvironmentModel.updateStatus(latest.id, 'degraded');
       } else if (liveStatus.status === 'running' && latest.status === 'degraded') {

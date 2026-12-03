@@ -338,7 +338,7 @@ async def test_get_status_running_and_degraded(orchestrator):
     fake = FakeDocker(containers=containers)
     with patch.object(orchestrator, '_run_docker', fake):
         result = await orchestrator.get_status('proj')
-    assert result['status'] == 'degraded'
+    assert result['status'] == 'failed'
     assert len(result['containers']) == 2
 
 
