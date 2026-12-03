@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Layout, FolderOpen, Upload, Settings, Activity, Zap, BrainCircuit, HeartPulse, Clock3 } from 'lucide-react';
+import { Layout, FolderOpen, Upload, Settings, Activity, Zap, BrainCircuit, HeartPulse, Clock3, ShieldCheck } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 const navigation = [
@@ -12,6 +12,7 @@ const navigation = [
   { name: 'RCA Analysis', href: '/rca', icon: BrainCircuit },
   { name: 'Service Health', href: '/health', icon: HeartPulse },
   { name: 'Experiment Timeline', href: '/timeline', icon: Clock3 },
+  { name: 'Skeptical Control', href: '/control', icon: ShieldCheck },
 ];
 
 export default function Sidebar() {
