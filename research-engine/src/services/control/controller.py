@@ -246,8 +246,14 @@ class SkepticalController:
         workload_details: Optional[Dict[str, Any]] = None,
         exclude_services: Optional[List[str]] = None,
         previous_shed_pct: Optional[float] = None,
+        flags: Optional[Dict[str, bool]] = None,
     ) -> Dict[str, Any]:
         cfg = constraints or self.safety.constraints
+        fl = flags or {}
+        use_safety = fl.get("use_safety_checks", True)
+        use_rollback = fl.get("use_rollback", True)
+        use_belief_updates = fl.get("use_belief_updates", True)
+        unsafe_simulation = (not use_safety) or (not use_rollback)
         actions = available_actions or [
             ActionType.TRAFFIC_SHEDDING,
             ActionType.RETRY_CONTROL,
@@ -256,11 +262,32 @@ class SkepticalController:
         initial_hypotheses = deepcopy([h.model_dump() for h in hypotheses])
 
         # Step 2: Select candidate hypothesis
-        candidate = self.beliefs.select_candidate(
-            hypotheses,
-            service_priorities=service_priorities,
-            exclude_services=exclude_services,
-        )
+        if fl.get("use_ucb_selection", True):
+            candidate = self.beliefs.select_candidate(
+                hypotheses,
+                service_priorities=service_priorities,
+                exclude_services=exclude_services,
+            )
+        else:
+            # Ablation: trust the RCA ranking order directly instead of UCB.
+            excluded = set(exclude_services or [])
+            eligible = [
+                h
+                for h in hypotheses
+                if h.service not in excluded and h.status not in ("refuted", "abstained")
+            ]
+            candidate = (
+                max(
+                    eligible,
+                    key=lambda h: (
+                        h.initial_score,
+                        -len(h.prior_intervention_history),
+                        h.service,
+                    ),
+                )
+                if eligible
+                else None
+            )
         if candidate is None:
             for h in hypotheses:
                 if h.status == "untested":
@@ -314,13 +341,16 @@ class SkepticalController:
             }
 
         # Step 5 & 6: Pre-flight safety validation and apply intervention
-        pre_ok, pre_violations = self.safety.validate_pre_intervention(
-            action,
-            experiment_id=experiment_id,
-            environment_mode=environment_mode,
-            constraints=cfg,
-            known_services=getattr(self.executor, "known_services", None),
-        )
+        if use_safety:
+            pre_ok, pre_violations = self.safety.validate_pre_intervention(
+                action,
+                experiment_id=experiment_id,
+                environment_mode=environment_mode,
+                constraints=cfg,
+                known_services=getattr(self.executor, "known_services", None),
+            )
+        else:
+            pre_ok, pre_violations = True, []
         if not pre_ok:
             return {
                 "timestamp": self._utcnow(),
@@ -452,12 +482,15 @@ class SkepticalController:
             intervention_cost=intervention_cost,
             allowed_shed_fraction=allowed_shed_fraction,
         )
-        post_ok, post_violations = self.safety.check_post_intervention(
-            post_metrics,
-            experiment_id=experiment_id,
-            constraints=cfg,
-            evaluation=evaluation,
-        )
+        if use_safety:
+            post_ok, post_violations = self.safety.check_post_intervention(
+                post_metrics,
+                experiment_id=experiment_id,
+                constraints=cfg,
+                evaluation=evaluation,
+            )
+        else:
+            post_ok, post_violations = True, []
 
         # Step 10: Update hypothesis belief, but only from valid comparable evidence.
         update_valid = (
@@ -474,33 +507,45 @@ class SkepticalController:
             invalid_reason = "latency-only artifact"
 
         observed_effectiveness = 0.05 if not post_ok else evaluation["effectiveness_score"]
-        updated_candidate = self.beliefs.update_belief(
-            candidate,
-            effectiveness_score=observed_effectiveness,
-            evidence_weight=1.5 if evaluation["workload_comparable"] else 0.1,
-            intervention_record={
-                "at": apply_record["timestamp"],
-                "action_type": action.action_type.value,
-                "parameters": action.parameters,
-                "config_before": previous_config,
-                "config_after": apply_record.get("applied_config"),
-                "readback_verified": apply_record.get("readback_verified"),
-                "revision": apply_record.get("revision"),
-            },
-            outcome_record={
-                "effectiveness_score": evaluation["effectiveness_score"],
-                "observed_effectiveness": observed_effectiveness,
-                "verdict": evaluation["verdict"],
-                "safety_ok": post_ok,
-                "workload_comparable": evaluation["workload_comparable"],
-                "latency_only_artifact": evaluation["latency_only_artifact"],
-                "accepted": update_valid,
-                "invalid_reason": invalid_reason,
-            },
-            step=len(candidate.prior_intervention_history) + 1,
-            update_valid=update_valid,
-            invalid_reason=invalid_reason,
-        )
+        intervention_record = {
+            "at": apply_record["timestamp"],
+            "action_type": action.action_type.value,
+            "parameters": action.parameters,
+            "config_before": previous_config,
+            "config_after": apply_record.get("applied_config"),
+            "readback_verified": apply_record.get("readback_verified"),
+            "revision": apply_record.get("revision"),
+        }
+        outcome_record = {
+            "effectiveness_score": evaluation["effectiveness_score"],
+            "observed_effectiveness": observed_effectiveness,
+            "verdict": evaluation["verdict"],
+            "safety_ok": post_ok,
+            "workload_comparable": evaluation["workload_comparable"],
+            "latency_only_artifact": evaluation["latency_only_artifact"],
+            "accepted": update_valid,
+            "invalid_reason": invalid_reason,
+        }
+        if use_belief_updates:
+            updated_candidate = self.beliefs.update_belief(
+                candidate,
+                effectiveness_score=observed_effectiveness,
+                evidence_weight=1.5 if evaluation["workload_comparable"] else 0.1,
+                intervention_record=intervention_record,
+                outcome_record=outcome_record,
+                step=len(candidate.prior_intervention_history) + 1,
+                update_valid=update_valid,
+                invalid_reason=invalid_reason,
+            )
+        else:
+            # Ablation: freeze beliefs; record the outcome without learning.
+            updated_candidate = candidate.model_copy(
+                update={
+                    "observed_outcomes": candidate.observed_outcomes + [outcome_record],
+                    "prior_intervention_history": candidate.prior_intervention_history
+                    + [intervention_record],
+                }
+            )
         updated_list = [
             updated_candidate if h.service == updated_candidate.service else h
             for h in hypotheses
@@ -518,7 +563,14 @@ class SkepticalController:
         )
 
         rollback_status: Dict[str, Any] = {"rolled_back": False, "reason": None, "restored_config": None}
-        if should_rollback:
+        if should_rollback and not use_rollback:
+            rollback_status = {
+                "rolled_back": False,
+                "reason": reasoning,
+                "skipped_by_ablation": True,
+                "unsafe_simulation": True,
+            }
+        elif should_rollback:
             try:
                 restore_rec = self.executor.restore(action.target_service, previous_config)
                 self.safety.record_rollback(
@@ -594,6 +646,8 @@ class SkepticalController:
                 },
                 "final_decision": decision.value,
             },
+            "unsafe_simulation": unsafe_simulation,
+            "ablation_flags": dict(fl),
         }
 
     def run_loop(
@@ -609,6 +663,7 @@ class SkepticalController:
         environment_mode: str = "isolated",
         workload_details: Optional[Dict[str, Any]] = None,
         max_iterations: int = 4,
+        flags: Optional[Dict[str, bool]] = None,
     ) -> Dict[str, Any]:
         hypotheses = self.beliefs.initialize_hypotheses(rca_suspects)
         steps: List[Dict[str, Any]] = []
@@ -629,6 +684,7 @@ class SkepticalController:
                 workload_details=workload_details,
                 exclude_services=excluded,
                 previous_shed_pct=previous_shed_pct,
+                flags=flags,
             )
             steps.append(step_result)
             hypotheses = [HypothesisState(**h) for h in step_result["updated_belief_state"]]
@@ -695,6 +751,10 @@ class SkepticalController:
             "updated_belief_state": final_step["updated_belief_state"],
             "safety_events": final_step["safety_events"],
             "audit_log": final_step["audit_log"],
+            "ablation_flags": dict(flags or {}),
+            "unsafe_simulation": any(
+                bool(s.get("unsafe_simulation")) for s in steps
+            ),
         }
 
     async def run_step_async(
