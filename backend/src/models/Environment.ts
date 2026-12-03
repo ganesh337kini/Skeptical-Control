@@ -9,6 +9,7 @@ export interface Environment {
   docker_compose_project: string | null;
   container_ids: Record<string, string> | null;
   resource_limits: Record<string, any> | null;
+  last_error: string | null;
   started_at: Date | null;
   stopped_at: Date | null;
   created_at: Date;
@@ -56,10 +57,38 @@ export class EnvironmentModel {
     return result.rows;
   }
 
-  static async updateStatus(id: string, status: string): Promise<Environment> {
+  static async updateStatus(id: string, status: string, lastError?: string | null): Promise<Environment> {
     const result = await pool.query(
-      'UPDATE environments SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
-      [status, id]
+      'UPDATE environments SET status = $1, last_error = $2, updated_at = NOW() WHERE id = $3 RETURNING *',
+      [status, lastError ?? null, id]
+    );
+    return result.rows[0];
+  }
+
+  static async updateDetails(
+    id: string,
+    fields: {
+      workspace_path?: string;
+      docker_compose_project?: string;
+      container_ids?: Record<string, string>;
+      resource_limits?: Record<string, any>;
+    }
+  ): Promise<Environment> {
+    const result = await pool.query(
+      `UPDATE environments SET
+         workspace_path = COALESCE($2, workspace_path),
+         docker_compose_project = COALESCE($3, docker_compose_project),
+         container_ids = COALESCE($4, container_ids),
+         resource_limits = COALESCE($5, resource_limits),
+         updated_at = NOW()
+       WHERE id = $1 RETURNING *`,
+      [
+        id,
+        fields.workspace_path ?? null,
+        fields.docker_compose_project ?? null,
+        fields.container_ids ? JSON.stringify(fields.container_ids) : null,
+        fields.resource_limits ? JSON.stringify(fields.resource_limits) : null,
+      ]
     );
     return result.rows[0];
   }
@@ -74,8 +103,16 @@ export class EnvironmentModel {
 
   static async start(id: string): Promise<Environment> {
     const result = await pool.query(
-      'UPDATE environments SET status = $1, started_at = NOW(), updated_at = NOW() WHERE id = $2 RETURNING *',
+      `UPDATE environments SET status = $1, started_at = NOW(), last_error = NULL, updated_at = NOW() WHERE id = $2 RETURNING *`,
       ['running', id]
+    );
+    return result.rows[0];
+  }
+
+  static async markRunning(id: string): Promise<Environment> {
+    const result = await pool.query(
+      `UPDATE environments SET status = 'running', started_at = NOW(), stopped_at = NULL, last_error = NULL, updated_at = NOW() WHERE id = $1 RETURNING *`,
+      [id]
     );
     return result.rows[0];
   }
