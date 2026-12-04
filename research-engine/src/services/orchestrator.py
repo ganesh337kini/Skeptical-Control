@@ -644,7 +644,6 @@ class DockerOrchestrator:
                         self._run_docker(args, timeout=30)
                     except Exception:
                         pass
-
             for resource, rm_args in (('network', ['network', 'rm']), ('volume', ['volume', 'rm'])):
                 ls = self._run_docker(
                     [resource, 'ls', '-q', '--filter', f'label=com.docker.compose.project={compose_project}'],
