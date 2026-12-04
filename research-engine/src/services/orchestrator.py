@@ -240,6 +240,12 @@ class DockerOrchestrator:
             else:
                 service_config['labels'] = new_labels
 
+            # Uploaded compose files may pin container_name, which collides
+            # across projects and bypasses project-scoped naming — drop it so
+            # Compose generates unique <project>-<service>-<n> names.
+            if 'container_name' in service_config:
+                service_config.pop('container_name')
+
             # Move the service exclusively onto the isolated internal network
             # so uploaded projects get no outbound/inbound host connectivity.
             service_config['networks'] = ['skeptical-isolated']
@@ -363,11 +369,17 @@ class DockerOrchestrator:
             containers = self._wait_for_containers(compose_project, expected_services)
             container_ids = {c['service']: c['id'] for c in containers if c.get('service')}
 
+            # Attach this engine to the project's isolated network so service
+            # discovery, health probes, telemetry and faults can reach the
+            # containers by their compose service names.
+            monitoring_attached = self._attach_monitoring_network(compose_project)
+
             info = {
                 'workspace_path': str(workspace_path),
                 'compose_file': str(compose_file),
                 'started_at': datetime.now(timezone.utc).isoformat(),
                 'container_ids': container_ids,
+                'monitoring_network': f'{compose_project}-isolated' if monitoring_attached else None,
             }
             self._register(compose_project, info)
 
@@ -382,6 +394,7 @@ class DockerOrchestrator:
                     "memory": self.memory_limit,
                     "time_limit": self.time_limit
                 },
+                "monitoring_attached": monitoring_attached,
                 "status": "running"
             }
 
@@ -569,6 +582,7 @@ class DockerOrchestrator:
             except Exception as e:
                 errors.append(f"list {resource}s: {e}")
 
+        self._detach_monitoring_network(environment_id)
         self._unregister(environment_id)
 
         if errors:
@@ -592,8 +606,37 @@ class DockerOrchestrator:
         except Exception as e:
             raise RuntimeError(f"Failed to get logs: {str(e)}")
 
+    # ------------------------------------------------------------------
+    # Monitoring network attachment
+    # ------------------------------------------------------------------
+
+    @property
+    def _engine_container(self) -> str:
+        return os.getenv('RESEARCH_ENGINE_CONTAINER', 'skeptical-control-research-engine')
+
+    def _attach_monitoring_network(self, compose_project: str) -> bool:
+        """Connect the research-engine container to the project's isolated
+        network so it can probe services by compose DNS name."""
+        network = f'{compose_project}-isolated'
+        try:
+            result = self._run_docker(
+                ['network', 'connect', network, self._engine_container], timeout=20)
+            # Already connected is fine.
+            return result.returncode == 0 or 'already exists' in (result.stderr or '')
+        except Exception:
+            return False
+
+    def _detach_monitoring_network(self, compose_project: str) -> None:
+        network = f'{compose_project}-isolated'
+        try:
+            self._run_docker(
+                ['network', 'disconnect', '-f', network, self._engine_container], timeout=20)
+        except Exception:
+            pass
+
     def _cleanup_compose_project(self, compose_project: str) -> None:
         """Best-effort removal of a partially-created environment."""
+        self._detach_monitoring_network(compose_project)
         try:
             for info in self._project_containers(compose_project):
                 for args in (['stop', '-t', '15', info['id']], ['rm', '-f', '-v', info['id']]):

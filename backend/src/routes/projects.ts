@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 import { ProjectModel, CreateProjectInput } from '../models/Project';
+import { EnvironmentModel } from '../models/Environment';
 import { authenticate, AuthRequest } from '../middleware/auth';
 
 const router = Router();
@@ -41,7 +42,17 @@ router.use(authenticate);
 router.get('/', async (req: AuthRequest, res: Response, next) => {
   try {
     const projects = await ProjectModel.findByUserId(req.userId!);
-    res.json({ projects });
+    const environments = await EnvironmentModel.findLatestForProjects(projects.map(p => p.id));
+    res.json({
+      projects: projects.map(p => {
+        const env = environments[p.id];
+        return {
+          ...p,
+          environment_status: env?.status || null,
+          environment_last_error: env?.last_error || null,
+        };
+      }),
+    });
   } catch (error) {
     next(error);
   }

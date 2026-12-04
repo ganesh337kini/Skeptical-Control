@@ -13,6 +13,9 @@ from src.services.inspector import ProjectInspector
 from prometheus_client import make_asgi_app
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from src.services.orchestrator import DockerOrchestrator
+from src.services.inventory import ServiceInventory
+from src.services.telemetry import ProjectTelemetryCollector, TelemetryUnavailable
+from src.services.docker_faults import DockerFaultController, FaultInjectionError
 from src.services.experiment_store import ExperimentStore
 from src.services.rca import ExplainableRCA
 from src.services.service_priority import ServicePriority
@@ -142,6 +145,9 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 inspector = ProjectInspector(UPLOAD_DIR, WORKSPACE_DIR)
 orchestrator = DockerOrchestrator(WORKSPACE_DIR)
+service_inventory = ServiceInventory(WORKSPACE_DIR, orchestrator)
+telemetry_collector = ProjectTelemetryCollector(service_inventory)
+docker_fault_controller = DockerFaultController(orchestrator, service_inventory)
 experiment_store = ExperimentStore()
 rca_engine = ExplainableRCA()
 priority_engine = ServicePriority()
@@ -261,6 +267,77 @@ async def get_environment_logs(environment_id: str, service_name: Optional[str] 
     try:
         logs = await orchestrator.get_logs(environment_id, service_name)
         return logs
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ---------------------------------------------------------------------------
+# Uploaded-project service inventory, telemetry and docker-level faults.
+# These operate on the discovered compose services of a specific project.
+# ---------------------------------------------------------------------------
+
+@app.get("/api/projects/{project_id}/services")
+async def get_project_services(project_id: str, include_stats: bool = True):
+    try:
+        return service_inventory.get_inventory(project_id, include_stats=include_stats)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/projects/{project_id}/telemetry")
+async def collect_project_telemetry(
+    project_id: str,
+    duration: int = 20,
+    workload_service: Optional[str] = None,
+    workload_path: Optional[str] = None,
+    workload_rate: float = 1.0,
+):
+    duration = max(1, min(duration, 60))
+    workload = None
+    if workload_service and workload_path:
+        # Bounded, caller-configured workload; rate capped to protect the env.
+        workload = {
+            "service": workload_service,
+            "path": workload_path[:200],
+            "rate": max(0.1, min(float(workload_rate), 5.0)),
+        }
+    try:
+        return await telemetry_collector.collect(
+            project_id, duration_seconds=duration, workload=workload
+        )
+    except TelemetryUnavailable as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/projects/{project_id}/faults", status_code=201)
+async def inject_project_fault(project_id: str, request: FaultRequest):
+    try:
+        return await docker_fault_controller.apply(
+            project_id,
+            request.target_service,
+            request.fault_type,
+            request.intensity,
+            request.duration_seconds,
+        )
+    except FaultInjectionError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/projects/{project_id}/faults")
+async def list_project_faults(project_id: str):
+    return {"faults": docker_fault_controller.list_active(project_id)}
+
+
+@app.post("/api/projects/{project_id}/faults/{fault_id}/cleanup")
+async def cleanup_project_fault(project_id: str, fault_id: str):
+    try:
+        return await docker_fault_controller.remove(project_id, fault_id)
+    except FaultInjectionError as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

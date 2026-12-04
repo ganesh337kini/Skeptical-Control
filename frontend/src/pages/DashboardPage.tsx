@@ -15,6 +15,20 @@ export default function DashboardPage() {
     },
   });
 
+  const { data: experimentsData } = useQuery({
+    queryKey: ['experiments-count'],
+    queryFn: async () => {
+      const response = await api.get('/api/research-db/experiments');
+      return response.data;
+    },
+  });
+
+  const ACTIVE_ENV = new Set(['running', 'starting', 'stopping', 'degraded']);
+  const activeEnvironments = (projects || []).filter(
+    (p: any) => ACTIVE_ENV.has(p.environment_status)
+  ).length;
+  const totalExperiments = experimentsData?.count ?? experimentsData?.experiments?.length ?? 0;
+
   return (
     <div className="p-8">
       <div className="mb-8">
@@ -30,12 +44,12 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Active Environments"
-          value="0"
+          value={activeEnvironments}
           icon={Cpu}
         />
         <MetricCard
           title="Total Experiments"
-          value="0"
+          value={totalExperiments}
           icon={Activity}
         />
         <MetricCard

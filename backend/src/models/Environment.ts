@@ -57,6 +57,18 @@ export class EnvironmentModel {
     return result.rows;
   }
 
+  static async findLatestForProjects(projectIds: string[]): Promise<Record<string, Environment>> {
+    if (!projectIds.length) return {};
+    const result = await pool.query(
+      `SELECT DISTINCT ON (project_id) * FROM environments
+       WHERE project_id = ANY($1) ORDER BY project_id, created_at DESC`,
+      [projectIds]
+    );
+    const map: Record<string, Environment> = {};
+    for (const row of result.rows) map[row.project_id] = row;
+    return map;
+  }
+
   static async updateStatus(id: string, status: string, lastError?: string | null): Promise<Environment> {
     const result = await pool.query(
       'UPDATE environments SET status = $1, last_error = $2, updated_at = NOW() WHERE id = $3 RETURNING *',

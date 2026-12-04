@@ -6,7 +6,6 @@ const navigation = [
   { name: 'Dashboard', href: '/', icon: Layout },
   { name: 'Projects', href: '/projects', icon: FolderOpen },
   { name: 'Upload Project', href: '/projects/upload', icon: Upload },
-  { name: 'Settings', href: '/settings', icon: Settings },
   { name: 'Live Monitoring', href: '/monitoring', icon: Activity },
   { name: 'Fault Injection', href: '/faults', icon: Zap },
   { name: 'RCA Analysis', href: '/rca', icon: BrainCircuit },
@@ -14,6 +13,7 @@ const navigation = [
   { name: 'Experiment Timeline', href: '/timeline', icon: Clock3 },
   { name: 'Skeptical Control', href: '/control', icon: ShieldCheck },
   { name: 'Experiments', href: '/experiments', icon: FlaskConical },
+  { name: 'Settings', href: '/settings', icon: Settings },
 ];
 
 export default function Sidebar() {
